@@ -14,6 +14,7 @@ const setup = async (data: Partial<MeData> = {}, isAdmin = false, extra: Partial
   const props: MeProps = {
     isAdmin,
     team: isAdmin ? SAMPLE_TEAM : undefined,
+    showBilling: isAdmin,
     name: 'Jonah Okoye',
     email: 'jonah@quiptech.com.au',
     initials: 'JO',
@@ -93,8 +94,16 @@ describe('Me', () => {
     expect(jest.mocked(props.onNavigate).mock.calls.map(([to]) => to)).toEqual(['team', 'billing']);
   });
 
+  it('hides Billing from users without billing.manage while no personal fee is required', async () => {
+    await setup();
+    expect(screen.queryByRole('button', { name: /^Plan & usage/ })).toBeNull();
+    await setup({}, true, { showBilling: false });
+    expect(screen.getByRole('button', { name: /^Team & roles/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Billing & plan/ })).toBeNull();
+  });
+
   it('opens billing and the settings rows', async () => {
-    const props = await setup();
+    const props = await setup({}, false, { showBilling: true });
     await fireEvent.press(
       screen.getByRole('button', { name: 'Plan & usage, Standard · managed by your admin' }),
     );

@@ -5,6 +5,7 @@ import { registerForPush, unregisterPushDevice } from '@/features/notifications/
 import { http } from '@/lib/http';
 import { queryClient } from '@/lib/queryClient';
 import { useOutbox } from '@/offline/outbox';
+import { skipHostedUiSignOut } from './hostedUiSignOut';
 import { endApiSession } from './apiSession';
 import { forgetBiometricSignIn } from './biometrics';
 import { useSession } from './session';
@@ -50,6 +51,7 @@ export async function deleteAccount(email: string): Promise<void> {
 /** Sign out on this phone only (signOutUser, minus the calls a deleted account can't answer). */
 async function endLocalSession() {
   await endApiSession(); // its /auth/logout is unauthenticated and its failure ignored
+  await skipHostedUiSignOut();
   await signOut().catch(() => undefined);
   queryClient.clear();
   useOutbox.getState().clear();

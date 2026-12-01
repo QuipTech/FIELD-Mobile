@@ -17,6 +17,7 @@ export const billingStyles = StyleSheet.create({
     backgroundColor: colors.amberTint,
   },
   noticeDanger: { backgroundColor: colors.dangerTint },
+  noticeBrand: { backgroundColor: colors.brandTint },
   nextTerm: {
     flexDirection: 'row',
     alignItems: 'center',

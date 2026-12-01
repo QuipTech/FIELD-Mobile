@@ -85,9 +85,13 @@ function resolveEnv() {
   return value === 'staging' || value === 'production' ? value : 'development';
 }
 
-/** Android package / app name suffix per environment, so all three can sit on one device. */
+/**
+ * Android package / app name suffix per environment, so all three can sit on one device. The
+ * development build has no name suffix: Xcode archives (no APP_ENV) resolve to 'development', and
+ * TestFlight / App Review must show "QuipTech FIELD".
+ */
 const VARIANTS = {
-  development: { suffix: '.dev', nameSuffix: ' (Dev)' },
+  development: { suffix: '.dev', nameSuffix: '' },
   staging: { suffix: '.staging', nameSuffix: ' (Staging)' },
   production: { suffix: '', nameSuffix: '' },
 };
@@ -114,6 +118,8 @@ module.exports = ({ config }) => {
     ios: {
       supportsTablet: true,
       bundleIdentifier: `${IOS_BASE_ID}`,
+      // Signing team, so regenerating ios/ (expo prebuild --clean) keeps it.
+      appleTeamId: '24HQJNY8VT',
       usesAppleSignIn: true,
       // Portal serves /.well-known/apple-app-site-association (FIELD-Portal app/.well-known).
       associatedDomains: [`applinks:${webHost}`],

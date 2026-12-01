@@ -17,7 +17,7 @@ Environment is chosen by `APP_ENV` (`development` | `staging` | `production`) an
 
 | Setting               | Staging                                                                   | Production                                             |
 | --------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------ |
-| API base URL          | `https://staging-api.quiptechfield.com.au`                                | `https://app-api.quiptechfield.com.au`                 |
+| API base URL          | `https://staging-api.quiptechfield.com.au`                                | `https://api.quiptechfield.com.au`                     |
 | Web portal            | `https://staging.quiptechfield.com.au`                                    | `https://app.quiptechfield.com.au`                     |
 | Cognito region / pool | `ap-southeast-2` / `ap-southeast-2_bxjA9dw2z`                             | `ap-southeast-2` / `ap-southeast-2_wKANhY7Gj`          |
 | App client            | `7k0eurkl5j7fngo2kiuplj0jq6`                                              | `1jdchvunhr03hl5pll13od20k0`                           |

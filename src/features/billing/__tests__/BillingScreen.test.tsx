@@ -18,6 +18,8 @@ jest.mock('@/lib/http', () => ({
   http: jest.requireActual('@/test/fakeBillingHttp').fakeHttp,
 }));
 
+jest.mock('aws-amplify/auth', () => ({}));
+jest.mock('aws-amplify/utils', () => ({ Hub: { listen: jest.fn() } }));
 const mockRole = { canManageBilling: false, capabilities: { canUseAi: false } };
 jest.mock('@/auth/useRole', () => ({ useRole: () => mockRole }));
 const mockCheckout = { mode: 'in-app' as 'in-app' | 'web' };

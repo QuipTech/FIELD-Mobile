@@ -1,7 +1,6 @@
 import { View } from 'react-native';
 
 import { Text } from '@/components/Text/Text';
-import { PaymentCard } from '@/features/me/BillingCards';
 import { styles } from '@/features/me/styles';
 import { formatBytes, formatNumber } from '@/lib/format';
 import { formatBillingDay, formatCents } from './format';
@@ -13,10 +12,18 @@ import type { InvoiceItem, OrganisationSummary } from './types';
 export type OrganisationSectionProps = PlanActions & {
   summary: OrganisationSummary;
   invoices: InvoiceItem[];
-  onManagePayment: () => void;
+  /** "How you pay" (card or 30-day account), rendered before the invoices. */
+  howYouPay: React.ReactNode;
+  /** An approved 30-day account: invoices are paid by bank transfer, never by card. */
+  accountTerms: boolean;
   onOpenInvoice: (invoice: InvoiceItem) => void;
   onPayInvoice: (invoice: InvoiceItem) => void;
 };
+
+/** Overdue invoices get email reminders; suspension is only ever a manual QuipTech decision. */
+export const SUSPENSION_NOTE =
+  'Reminders are emailed. Nothing is suspended automatically, but QuipTech may suspend an ' +
+  'account with overdue invoices.';
 
 const METRICS: Record<string, string> = {
   ai_turns: 'AI questions',
@@ -28,7 +35,8 @@ const METRICS: Record<string, string> = {
 export function OrganisationSection({
   summary,
   invoices,
-  onManagePayment,
+  howYouPay,
+  accountTerms,
   onOpenInvoice,
   onPayInvoice,
   ...actions
@@ -38,15 +46,16 @@ export function OrganisationSection({
     <>
       {account.suspendedAt ? (
         <Notice danger title="Account suspended">
-          An invoice is overdue, so new machine activations and new AI sessions are blocked.
-          Everything else still works. Pay the overdue invoice to lift it.
+          QuipTech has suspended the account, so new machine activations and new AI sessions are
+          blocked. Everything else still works. Pay the overdue invoices and contact QuipTech to
+          lift it.
         </Notice>
       ) : overdue.count > 0 ? (
         <Notice title={`${overdue.count} overdue invoice${overdue.count === 1 ? '' : 's'}`}>
-          {formatCents(overdue.amountCents)} is overdue.
-          {overdue.suspensionFrom
-            ? ` The account can be suspended from ${formatBillingDay(overdue.suspensionFrom)}.`
-            : ''}
+          {formatCents(overdue.amountCents)} is overdue
+          {overdue.firstDueOn
+            ? `, the oldest since ${formatBillingDay(overdue.firstDueOn)}`
+            : ''}. {SUSPENSION_NOTE}
         </Notice>
       ) : null}
 
@@ -84,10 +93,20 @@ export function OrganisationSection({
         </>
       )}
 
-      <PaymentMethod account={account} onManage={onManagePayment} />
+      {howYouPay}
 
       <SectionTitle>Invoices</SectionTitle>
-      <InvoiceList invoices={invoices} onOpen={onOpenInvoice} onPay={onPayInvoice} />
+      <InvoiceList
+        invoices={invoices}
+        onOpen={onOpenInvoice}
+        onPay={onPayInvoice}
+        accountTerms={accountTerms}
+      />
+      {account.billingEmail && (
+        <Text variant="caption" color="inkMuted">
+          Invoices for {account.name ?? 'your organisation'} go to {account.billingEmail}.
+        </Text>
+      )}
     </>
   );
 }
@@ -159,34 +178,6 @@ function ThisMonth({ summary }: { summary: OrganisationSummary }) {
           Invoiced on {formatBillingDay(thisMonth.invoicedOn)}.
         </Text>
       </View>
-    </>
-  );
-}
-
-function PaymentMethod({
-  account,
-  onManage,
-}: {
-  account: OrganisationSummary['account'];
-  onManage: () => void;
-}) {
-  return (
-    <>
-      <SectionTitle>Payment method</SectionTitle>
-      <PaymentCard
-        payment={{ processor: 'Stripe' }}
-        onManage={onManage}
-        disabled={account.hasStripeCustomer === false}
-      />
-      <Text variant="caption" color="inkMuted">
-        {account.hasStripeCustomer === false
-          ? 'Payment methods open once your first invoice has been issued.'
-          : 'A card or direct debit saved in Stripe pays new invoices automatically; otherwise ' +
-            'invoices are emailed with 14-day terms.'}
-        {account.billingEmail
-          ? ` Invoices for ${account.name ?? 'your organisation'} go to ${account.billingEmail}.`
-          : ''}
-      </Text>
     </>
   );
 }

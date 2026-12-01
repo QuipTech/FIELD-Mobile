@@ -11,6 +11,10 @@ import {
 } from '@/test/fakeBillingHttp';
 import { ORG_SUMMARY, PAID } from '@/test/fixtures/billing';
 
+// The session modules load Amplify, which can't run in Jest.
+jest.mock('aws-amplify/auth', () => ({ fetchAuthSession: jest.fn() }));
+jest.mock('aws-amplify/utils', () => ({ Hub: { listen: () => () => undefined } }));
+
 jest.mock('@/lib/http', () => ({
   ...jest.requireActual('@/lib/http'),
   http: jest.requireActual('@/test/fakeBillingHttp').fakeHttp,

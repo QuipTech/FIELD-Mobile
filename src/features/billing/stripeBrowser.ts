@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 
 import { env } from '@/lib/env';
 import { errorMessage } from '@/lib/http';
+import { PaymentSheetFailedError } from './paymentSheet';
 
 /** Stripe pages the API may send the app to: Checkout, hosted invoices, the Customer Portal. */
 const STRIPE_PAGE_HOSTS = ['checkout.stripe.com', 'invoice.stripe.com', 'billing.stripe.com'];
@@ -74,9 +75,11 @@ export async function openHostedPage(url: string): Promise<void> {
   );
 }
 
-/** `errorMessage`, plus the reason a Stripe link was refused. */
+/** `errorMessage`, plus the reason a Stripe link was refused or the Payment Sheet failed. */
 export function billingErrorMessage(error: unknown): string {
-  return error instanceof UnverifiedLinkError ? error.message : errorMessage(error);
+  return error instanceof UnverifiedLinkError || error instanceof PaymentSheetFailedError
+    ? error.message
+    : errorMessage(error);
 }
 
 /** Whether this platform takes the personal fee in the app or on the web portal (see app.config). */

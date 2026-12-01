@@ -1,6 +1,7 @@
 /** `/me/billing` and `/organisation/billing` answers shaped like the staging API's. */
 
 export const DUE = {
+  userSubscriptionRequired: true,
   exempt: false,
   coveredByOrganisation: false,
   paymentRequired: true,
@@ -58,6 +59,54 @@ export const ORG_SUMMARY = {
     rateCents: 4900,
     estimateCents: 123400,
   },
-  overdue: { count: 0, amountCents: 0, firstNoticeAt: null, suspensionFrom: null },
+  overdue: { count: 0, amountCents: 0, firstDueOn: null },
   allowance: [{ metric: 'ai_turns', allowance: 5000, used: 3820, thresholdState: 'ok' }],
+};
+
+/** The default since migrations 0131/0132: organisations pay for machines, not users. */
+export const NOT_REQUIRED = {
+  ...PAID,
+  userSubscriptionRequired: false,
+  paymentRequired: false,
+  invoiceId: null,
+  invoiceStatus: null,
+};
+
+const NO_APPLICATION = {
+  legalName: null,
+  abn: null,
+  accountsEmail: null,
+  accountsPhone: null,
+  notes: null,
+  appliedAt: null,
+  approvedAt: null,
+  approvalNotes: null,
+  rejectedAt: null,
+  rejectedReason: null,
+};
+
+/** `GET /organisation/billing/payment-terms` for an organisation paying by card. */
+export const PAYMENT_TERMS = {
+  billingAccountId: 'ba-1',
+  timezone: 'Australia/Perth',
+  paymentType: 'card',
+  accountStatus: 'none',
+  usesAccountTerms: false,
+  termsDays: 30,
+  creditLimitCents: null,
+  poRequired: false,
+  defaultPoNumber: null,
+  application: NO_APPLICATION,
+  freePeriod: null,
+  promo: null,
+  draftInvoice: null,
+};
+
+export const APPLIED = {
+  ...NO_APPLICATION,
+  legalName: 'Mintek Pty Ltd',
+  abn: '51824753556',
+  accountsEmail: 'accounts@mintek.com.au',
+  accountsPhone: '08 9000 0000',
+  appliedAt: '2026-11-02T01:00:00Z',
 };

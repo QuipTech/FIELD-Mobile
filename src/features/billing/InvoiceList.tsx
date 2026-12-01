@@ -7,6 +7,7 @@ import { Text } from '@/components/Text/Text';
 import { styles } from '@/features/me/styles';
 import { colors } from '@/theme';
 import { formatBillingMonth, formatCents } from './format';
+import { formatDiscount } from './invoiceLines';
 import { billingStyles } from './styles';
 import type { InvoiceItem } from './types';
 
@@ -26,13 +27,20 @@ const STATUS: Record<string, { label: string; tone: PillTone }> = {
 const statusOf = (status: string) =>
   STATUS[status] ?? { label: status.replaceAll('_', ' '), tone: 'neutral' as const };
 
-/** "A$53.90", "A$53.90 · A$20.00 paid" when part-paid, or "Calculating tax…". */
-function amountOf({ totalCents, paidCents }: InvoiceItem): string {
+/**
+ * "A$53.90", "A$53.90 · A$20.00 paid" when part-paid, or "Calculating tax…". Free period and promo
+ * lines follow as amounts taken off: "A$0.00 · Free period −A$49.00".
+ */
+export function amountOf({ totalCents, paidCents, discounts }: InvoiceItem): string {
   if (totalCents === null) return 'Calculating tax…';
   const partPaid = paidCents !== null && paidCents > 0 && paidCents < totalCents;
-  return partPaid
-    ? `${formatCents(totalCents)} · ${formatCents(paidCents)} paid`
-    : formatCents(totalCents);
+  return [
+    formatCents(totalCents),
+    partPaid ? `${formatCents(paidCents)} paid` : '',
+    ...discounts.map((d) => `${d.label} ${formatDiscount(d.cents)}`),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** Month, amount incl. GST, status, and Pay (when still due) and PDF actions. */
@@ -40,11 +48,17 @@ export function InvoiceList({
   invoices,
   onOpen,
   onPay,
+  accountTerms = false,
 }: {
   invoices: InvoiceItem[];
   onOpen: (invoice: InvoiceItem) => void;
   /** Omit to hide Pay, e.g. where personal payments are taken on the web portal. */
   onPay?: (invoice: InvoiceItem) => void;
+  /**
+   * The organisation is on a 30-day account: invoices are paid by bank transfer, so Pay opens
+   * Stripe's hosted invoice (bank details in its footer), never a card payment.
+   */
+  accountTerms?: boolean;
 }) {
   return (
     <GroupedList>
@@ -52,6 +66,7 @@ export function InvoiceList({
       {invoices.map((invoice) => {
         const month = formatBillingMonth(invoice.periodStart);
         const canPay = !!onPay && !!invoice.payUrl;
+        const byTransfer = accountTerms || invoice.accountTerms;
         return (
           <GroupedRow
             key={invoice.id}
@@ -69,11 +84,13 @@ export function InvoiceList({
                         pressed && styles.iconButtonPressed,
                       ]}
                       accessibilityRole="button"
-                      accessibilityLabel={`Pay invoice, ${month}`}
+                      accessibilityLabel={
+                        byTransfer ? `Bank transfer details, ${month}` : `Pay invoice, ${month}`
+                      }
                       hitSlop={6}
                     >
                       <Text variant="caption" color="onAccent">
-                        Pay
+                        {byTransfer ? 'Bank details' : 'Pay'}
                       </Text>
                     </Pressable>
                   )}

@@ -14,6 +14,7 @@ import {
 import { unregisterPushDevice } from '@/features/notifications/push';
 import { queryClient } from '@/lib/queryClient';
 import { useOutbox } from '@/offline/outbox';
+import { skipHostedUiSignOut } from './hostedUiSignOut';
 import { endApiSession, syncApiSession, type CompanyProfile } from './apiSession';
 import { isAuthError } from './errors';
 import { useSession } from './session';
@@ -70,10 +71,14 @@ export type SocialProvider = 'Google' | 'Apple';
  * Google / Apple sign-in through Cognito's hosted UI in a secure browser sheet. On native the
  * promise covers the whole flow, including the token exchange. Returns false if the user closed
  * the browser.
+ *
+ * The sheet is a private session: iOS then skips its "Wants to Use amazoncognito.com to Sign In"
+ * prompt (also shown on sign-out), and Amplify clears the tokens on sign-out whatever Cognito's
+ * logout page answers. Safari's Google login isn't reused, so users enter it each time.
  */
 export async function signInWithProvider(provider: SocialProvider): Promise<boolean> {
   try {
-    await signInWithRedirect({ provider });
+    await signInWithRedirect({ provider, options: { preferPrivateSession: true } });
     await markSignedIn();
     return true;
   } catch (error) {
@@ -158,6 +163,7 @@ export const completePasswordReset = (email: string, code: string, newPassword: 
 export async function signOutUser() {
   await unregisterPushDevice(); // needs the API session, so before /auth/logout
   await endApiSession();
+  await skipHostedUiSignOut(); // no browser on sign-out (see hostedUiSignOut.ts)
   await signOut();
   queryClient.clear(); // the next user must not see this user's cached data
   useOutbox.getState().clear(); // nor send this user's queued writes with their own token

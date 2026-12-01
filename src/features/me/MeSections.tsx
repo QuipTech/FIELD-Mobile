@@ -2,7 +2,6 @@ import {
   Bell,
   CloudUpload,
   Compass,
-  CreditCard,
   Download,
   FingerprintPattern,
   Globe,
@@ -11,15 +10,13 @@ import {
   Sparkles,
   ScanFace,
   Trash2,
-  Users,
-  UserRoundPen,
 } from 'lucide-react-native';
 
 import type { BiometricSupport } from '@/auth/biometrics';
 import { GroupedList, GroupedRow } from '@/components/GroupedList/GroupedList';
 import { Text } from '@/components/Text/Text';
-import { formatNumber } from '@/lib/format';
-import { isComplimentary, type MeData, type TeamSummary } from './data';
+import { AccountSection } from './AccountSection';
+import type { MeData, TeamSummary } from './data';
 import { styles } from './styles';
 
 export type MeDestination =
@@ -41,6 +38,11 @@ export type MeSectionsProps = {
   isAdmin: boolean;
   /** Admin only. */
   team?: TeamSummary;
+  /**
+   * Billing is for `billing.manage` users, or everyone while a personal subscription is required
+   * (`/me/billing` → `userSubscriptionRequired`).
+   */
+  showBilling: boolean;
   notificationsOn: boolean;
   onToggleNotifications: (on: boolean) => void;
   /** Face ID / fingerprint sign-in; omitted when the device has no enrolled biometrics. */
@@ -55,6 +57,7 @@ export function MeSections({
   data,
   isAdmin,
   team,
+  showBilling,
   notificationsOn,
   onToggleNotifications,
   biometric,
@@ -65,7 +68,7 @@ export function MeSections({
 
   return (
     <>
-      <AccountSection data={data} isAdmin={isAdmin} team={team} onNavigate={onNavigate} />
+      <AccountSection {...{ data, isAdmin, team, showBilling, onNavigate }} />
 
       {biometric && (
         <>
@@ -133,67 +136,7 @@ export function MeSections({
   );
 }
 
-/** Admins manage the team and billing; technicians see their plan, managed by the admin. */
-function AccountSection({
-  data,
-  isAdmin,
-  team,
-  onNavigate,
-}: Pick<MeSectionsProps, 'data' | 'isAdmin' | 'team' | 'onNavigate'>) {
-  const go = (to: MeDestination) => () => onNavigate(to);
-  const planName = data.plan?.name.replace(/ plan$/i, '') ?? 'Plan';
-
-  return (
-    <>
-      <SectionLabel>Account</SectionLabel>
-      <GroupedList>
-        <GroupedRow icon={UserRoundPen} label="Edit profile" onPress={go('editProfile')} />
-      </GroupedList>
-      {isAdmin ? (
-        <GroupedList>
-          <GroupedRow
-            icon={Users}
-            label="Team & roles"
-            value={
-              team
-                ? [plural(team.users, 'user'), team.sites ? plural(team.sites, 'site') : '']
-                    .filter(Boolean)
-                    .join(' · ')
-                : undefined
-            }
-            onPress={go('team')}
-          />
-          <GroupedRow
-            icon={CreditCard}
-            label="Billing & plan"
-            value={
-              data.plan
-                ? [
-                    isComplimentary(data.plan) ? '' : planName,
-                    `${formatNumber(data.plan.assets)} assets`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')
-                : undefined
-            }
-            onPress={go('billing')}
-          />
-        </GroupedList>
-      ) : (
-        <GroupedList>
-          <GroupedRow
-            icon={CreditCard}
-            label="Plan & usage"
-            value={`${planName} · managed by your admin`}
-            onPress={go('billing')}
-          />
-        </GroupedList>
-      )}
-    </>
-  );
-}
-
-function SectionLabel({ children }: { children: string }) {
+export function SectionLabel({ children }: { children: string }) {
   return (
     <Text style={styles.overline} accessibilityRole="header">
       {children}

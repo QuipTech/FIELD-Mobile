@@ -127,7 +127,11 @@ export function CancelSheet({
 }
 
 /** `Input`'s look, on the bottom sheet's keyboard-aware text input. */
-function SheetField({ label, error, ...rest }: TextInputProps & { label: string; error?: string }) {
+export function SheetField({
+  label,
+  error,
+  ...rest
+}: TextInputProps & { label: string; error?: string }) {
   const styles = useInputStyles();
   const { colors } = useTheme();
   return (

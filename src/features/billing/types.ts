@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { discountsOf, invoiceLine, type InvoiceDiscount } from './invoiceLines';
+
 /**
  * Billing API shapes (FIELD-Portal docs/billing/BILLING_API.md). Money is integer AUD cents, ex
  * GST unless a field says otherwise; periods are calendar days with an exclusive end.
@@ -12,12 +14,18 @@ export const billingKeys = {
   organisation: ['billing', 'organisation'] as const,
   organisationInvoices: ['billing', 'organisation', 'invoices'] as const,
   annualQuote: (qty: number) => ['billing', 'organisation', 'annual-quote', qty] as const,
+  paymentTerms: ['billing', 'organisation', 'payment-terms'] as const,
 };
 
 const cents = z.number().int();
 
 export const personalStatus = z
   .object({
+    /**
+     * Off by default: organisations pay for machines, not users, and `paymentRequired` is then
+     * always false. Every personal-fee screen stays behind this being true.
+     */
+    userSubscriptionRequired: z.boolean().default(false),
     exempt: z.boolean(),
     coveredByOrganisation: z.boolean(),
     paymentRequired: z.boolean(),
@@ -49,6 +57,10 @@ export type InvoiceItem = {
   hasPdf: boolean;
   /** Stripe's hosted page for an invoice that still needs paying; null otherwise. */
   payUrl: string | null;
+  /** Free period and promo lines, as amounts taken off (organisation invoices). */
+  discounts: InvoiceDiscount[];
+  /** Emailed for bank transfer (30-day account): never paid by card or the Payment Sheet. */
+  accountTerms: boolean;
 };
 
 // Invoices that can't be paid any more, or already are.
@@ -74,6 +86,8 @@ export const personalInvoices = z.array(
       paidCents: null,
       hasPdf: true,
       payUrl: payUrlOf(i.status, i.hostedInvoiceUrl),
+      discounts: [],
+      accountTerms: false,
     })),
 );
 
@@ -88,6 +102,9 @@ export const organisationInvoices = z.array(
       hostedInvoiceUrl: z.string().nullish(),
       periodStart: z.string().nullish(),
       createdAt: z.string().nullish(),
+      collectionMethod: z.string().nullish(),
+      lines: z.array(invoiceLine).nullish(),
+      lineItems: z.array(invoiceLine).nullish(),
     })
     .loose()
     .transform((i): InvoiceItem => ({
@@ -98,6 +115,8 @@ export const organisationInvoices = z.array(
       paidCents: i.amountPaidCents ?? null,
       hasPdf: i.hasPdf ?? false,
       payUrl: payUrlOf(i.status, i.hostedInvoiceUrl),
+      discounts: discountsOf(i.lines ?? i.lineItems),
+      accountTerms: i.collectionMethod === 'send_invoice',
     })),
 );
 
@@ -143,7 +162,12 @@ export const organisationSummary = z
       })
       .loose(),
     overdue: z
-      .object({ count: z.number(), amountCents: cents, suspensionFrom: z.string().nullish() })
+      .object({
+        count: z.number(),
+        amountCents: cents,
+        /** Due date of the oldest overdue invoice (was `firstNoticeAt`). */
+        firstDueOn: z.string().nullish(),
+      })
       .loose(),
     allowance: z
       .array(

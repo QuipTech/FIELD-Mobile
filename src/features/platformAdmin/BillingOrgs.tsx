@@ -24,6 +24,26 @@ function planLabel(o: BillingOrg) {
   return `${planName(o)} · ${term}`;
 }
 
+const ACCOUNT_STATUS: Record<string, string> = {
+  none: 'None',
+  pending: 'Application pending',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  on_hold: 'On hold',
+};
+
+/** "Card", or "30-day account" once approved. Approving accounts stays on the web portal. */
+function paysBy(o: BillingOrg) {
+  return o.paymentType === 'account' && o.accountStatus === 'approved' ? '30-day account' : 'Card';
+}
+
+function freeLabel(o: BillingOrg) {
+  const f = o.freePeriod;
+  if (!f || f.active === false) return null;
+  const until = formatBillingDay(f.freeUntil);
+  return f.freePercent >= 100 ? `Free until ${until}` : `${f.freePercent}% off until ${until}`;
+}
+
 function Status({ org }: { org: BillingOrg }) {
   const account = org.billingAccount;
   const pills = [
@@ -33,6 +53,10 @@ function Status({ org }: { org: BillingOrg }) {
     ),
     org.usageFlagged && <Pill key="u" label="Over allowance" tone="danger" />,
     org.plan?.status === 'cancelling' && <Pill key="c" label="Ending" tone="amber" />,
+    (org.accountStatus === 'pending' || org.accountStatus === 'on_hold') && (
+      <Pill key="a" label={ACCOUNT_STATUS[org.accountStatus] ?? 'Pending'} tone="brand" />
+    ),
+    org.freePeriod && freeLabel(org) && <Pill key="f" label="Free period" tone="success" />,
   ].filter(Boolean);
   if (pills.length) return <View style={{ gap: 4, alignItems: 'flex-end' }}>{pills}</View>;
   if (!account) return <Pill label="Not set up" />;
@@ -65,7 +89,16 @@ function OrgDetail({ org: o, onClose }: { org?: BillingOrg; onClose: () => void 
             label="Stripe"
             value={a ? (a.stripeCustomerId ? `Linked (${a.stripeCustomerId})` : 'Not linked') : '—'}
           />
+          <Field label="Pays by" value={paysBy(o)} />
+          <Field
+            label="Account application"
+            value={ACCOUNT_STATUS[o.accountStatus ?? 'none'] ?? o.accountStatus}
+          />
+          <Field label="Free period" value={freeLabel(o) ?? 'None'} />
           <Field label="Overdue invoices" value={String(o.overdueInvoiceCount)} />
+          {o.firstOverdueDueOn && (
+            <Field label="Oldest overdue, due" value={formatBillingDay(o.firstOverdueDueOn)} />
+          )}
           <Field label="Usage" value={o.usageFlagged ? 'Over allowance' : 'Within allowance'} />
           {a?.suspendedAt && <Field label="Suspended" value={formatBillingDay(a.suspendedAt)} />}
         </>

@@ -29,6 +29,7 @@ jest.mock('@/features/notifications/push', () => ({
 jest.mock('../biometrics', () => ({ forgetBiometricSignIn: step('forget biometrics') }));
 jest.mock('../apiSession', () => ({ endApiSession: step('end API session') }));
 jest.mock('aws-amplify/auth', () => ({ signOut: step('Cognito sign out') }));
+jest.mock('../hostedUiSignOut', () => ({ skipHostedUiSignOut: step('skip hosted UI logout') }));
 const mockClear = jest.fn();
 jest.mock('@/lib/queryClient', () => ({ queryClient: { clear: () => mockClear() } }));
 jest.mock('@/offline/outbox', () => ({
@@ -53,6 +54,7 @@ describe('deleteAccount', () => {
       'forget biometrics',
       'DELETE /users/me',
       'end API session',
+      'skip hosted UI logout',
       'Cognito sign out',
       'clear outbox',
     ]);

@@ -23,7 +23,7 @@ const STAGING = {
 
 /** @type {EnvConfig} */
 const PRODUCTION = {
-  apiBaseUrl: 'https://app-api.quiptechfield.com.au',
+  apiBaseUrl: 'https://api.quiptechfield.com.au',
   wsUrl: '',
   // Drives shared links and the iOS associated domain / Android App Links host: the portal must
   // serve apple-app-site-association and assetlinks.json for the production build.
@@ -40,7 +40,9 @@ const PRODUCTION = {
 
 /** @type {Record<AppEnv, EnvConfig>} */
 const ENVIRONMENTS = {
-  development: STAGING,
+  // TEMP: Xcode builds don't set APP_ENV, so they resolve to 'development'. Pointed at production
+  // for the TestFlight / App Review build. Set back to STAGING before committing.
+  development: PRODUCTION,
   staging: STAGING,
   production: PRODUCTION,
 };

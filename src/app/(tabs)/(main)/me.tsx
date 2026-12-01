@@ -9,6 +9,7 @@ import { useRole } from '@/auth/useRole';
 import { OptionSheet, toast } from '@/components';
 import { errorMessage } from '@/lib/http';
 import { resetPortalGuide } from '@/features/home/guideStorage';
+import { usePersonalBilling } from '@/features/billing/personalApi';
 import { useTeamSummary, useUpdateProfile } from '@/features/me/api';
 import { BiometricSheet } from '@/features/me/BiometricSheet';
 import { useBiometricSetting } from '@/features/me/useBiometricSetting';
@@ -32,7 +33,8 @@ const ROUTES = {
 export default function MeRoute() {
   const { data: user } = useCurrentUser();
   const { data } = useMeData();
-  const { isAdmin, capabilities } = useRole();
+  const { isAdmin, canManageBilling, capabilities } = useRole();
+  const personalBilling = usePersonalBilling();
   const team = useTeamSummary(capabilities.isOrganisationAdmin);
   const [pickingLanguage, setPickingLanguage] = useState(false);
   const biometric = useBiometricSetting(user?.email);
@@ -69,6 +71,7 @@ export default function MeRoute() {
         data={data}
         isAdmin={isAdmin}
         team={capabilities.isOrganisationAdmin ? team.data : undefined}
+        showBilling={canManageBilling || !!personalBilling.data?.userSubscriptionRequired}
         version={Constants.expoConfig?.version ?? ''}
         notificationsOn={prefs.data?.pushEnabled ?? true}
         onToggleNotifications={togglePush}

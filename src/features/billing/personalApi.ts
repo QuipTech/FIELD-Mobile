@@ -4,8 +4,14 @@ import { useCallback } from 'react';
 import { AppState } from 'react-native';
 
 import { toast } from '@/components/Toast/store';
-import { http } from '@/lib/http';
+import { ApiError, http } from '@/lib/http';
 import type { BillingAddress } from './address';
+import {
+  paymentSheetAvailable,
+  paymentSheetFrom,
+  payWithPaymentSheet,
+  type PaymentSheetOutcome,
+} from './paymentSheet';
 import {
   openDocument,
   openHostedPage,
@@ -34,7 +40,10 @@ export function usePersonalBilling() {
     queryKey: billingKeys.personal,
     // Always re-read on focus: payment can land while the user is in the browser.
     staleTime: 0,
-    refetchInterval: (query) => (query.state.data?.paymentRequired ? DUE_POLL_MS : false),
+    refetchInterval: (query) =>
+      query.state.data?.userSubscriptionRequired && query.state.data.paymentRequired
+        ? DUE_POLL_MS
+        : false,
     queryFn: async () => personalStatus.parse(await http.get('/me/billing')),
   });
 }
@@ -62,17 +71,43 @@ export async function confirmPayment(client: QueryClient): Promise<void> {
 }
 
 /**
- * Pay now: saves the address (for GST), opens the Stripe invoice and, when the browser closes for
- * any reason, confirms with the API. Safe to call again after a failure: the API reuses the
- * month's invoice and never charges twice.
+ * Pay now: saves the address (for GST), then takes the payment in Stripe's native Payment Sheet
+ * when the API sends one (the month's invoice PaymentIntent), else on the hosted Stripe invoice.
+ * However it ends, it then confirms with the API. Safe to call again after a failure: the API
+ * reuses the month's invoice and never charges twice.
  */
 export function usePayNow() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (address: BillingAddress) => {
-      const res = paymentResponse.parse(
-        await http.post('/me/billing/payment', { ...address, ...RETURN_TO_APP }),
-      );
+      let raw: Record<string, unknown>;
+      try {
+        raw = await http.post<Record<string, unknown>>('/me/billing/payment', {
+          ...address,
+          ...RETURN_TO_APP,
+        });
+      } catch (error) {
+        // Personal fees are switched off: there's nothing to pay, so re-read and say nothing.
+        if (!isSubscriptionNotRequired(error)) throw error;
+        await client.invalidateQueries({ queryKey: billingKeys.personal });
+        return;
+      }
+      const res = paymentResponse.parse(raw);
+      // A malformed sheet is ignored, so the hosted page still works.
+      const sheet = paymentSheetFrom(raw, 'me/billing/payment');
+
+      // Builds without the native sheet (older binaries on an OTA update) use the hosted page.
+      if (sheet && (paymentSheetAvailable() || !res.paymentUrl)) {
+        let outcome: PaymentSheetOutcome | null = null;
+        try {
+          outcome = await payWithPaymentSheet(sheet);
+        } finally {
+          await confirmPayment(client);
+        }
+        announce(client, outcome === 'paid' ? 'complete' : 'cancelled');
+        return;
+      }
+
       let returned: StripeReturn = null;
       try {
         if (res.paymentUrl) returned = await openStripePage(res.paymentUrl);
@@ -82,6 +117,11 @@ export function usePayNow() {
       if (res.paymentUrl) announce(client, returned);
     },
   });
+}
+
+/** `POST /me/billing/payment` while personal fees are off: 409 `user_subscription_not_required`. */
+export function isSubscriptionNotRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'user_subscription_not_required';
 }
 
 /**

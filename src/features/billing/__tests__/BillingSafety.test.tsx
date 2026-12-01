@@ -6,8 +6,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useToastStore } from '@/components/Toast/store';
 import { billingApi as mockApi, billingCalls, resetBillingApi } from '@/test/fakeBillingHttp';
-import { DUE, ORG_SUMMARY, PAID } from '@/test/fixtures/billing';
+import { DUE, ORG_SUMMARY, PAID, PAYMENT_TERMS } from '@/test/fixtures/billing';
 import { BillingScreen } from '../BillingScreen';
+
+// The session modules load Amplify, which can't run in Jest.
+jest.mock('aws-amplify/auth', () => ({ fetchAuthSession: jest.fn() }));
+jest.mock('aws-amplify/utils', () => ({ Hub: { listen: () => () => undefined } }));
 
 jest.mock('@/lib/http', () => ({
   ...jest.requireActual('@/lib/http'),
@@ -21,6 +25,8 @@ jest.mock('expo-router', () => {
 });
 
 const openAuthSession = WebBrowser.openAuthSessionAsync as jest.Mock;
+// Hosted invoices open in the in-app browser (openHostedPage), not an auth session.
+const openBrowser = WebBrowser.openBrowserAsync as jest.Mock;
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
@@ -54,6 +60,7 @@ beforeEach(() => {
   resetBillingApi();
   mockRole.canManageBilling = false;
   openAuthSession.mockReset().mockResolvedValue({ type: 'cancel' });
+  openBrowser.mockReset().mockResolvedValue({ type: 'cancel' });
   useToastStore.getState().dismiss();
 });
 
@@ -119,9 +126,7 @@ describe('invoices', () => {
     ];
     await setup();
     await fireEvent.press(await screen.findByRole('button', { name: 'Pay invoice, October 2026' }));
-    await waitFor(() =>
-      expect(openAuthSession).toHaveBeenCalledWith(INVOICE_URL, expect.any(String)),
-    );
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(INVOICE_URL, expect.anything()));
     expect(screen.queryByRole('button', { name: 'Pay invoice, September 2026' })).toBeNull();
     expect(screen.getByText('Being prepared')).toBeTruthy();
     await waitFor(() =>
@@ -134,6 +139,7 @@ describe('organisation', () => {
   beforeEach(() => {
     mockRole.canManageBilling = true;
     mockApi['GET /me/billing'] = { ...PAID, exempt: true };
+    mockApi['GET /organisation/billing/payment-terms'] = PAYMENT_TERMS;
     mockApi['GET /organisation/billing/invoices'] = [
       {
         id: 'o1',
@@ -153,9 +159,7 @@ describe('organisation', () => {
     await setup();
     expect(await screen.findByText('A$5,390.00 · A$2,000.00 paid')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Pay invoice, September 2026' }));
-    await waitFor(() =>
-      expect(openAuthSession).toHaveBeenCalledWith(INVOICE_URL, expect.any(String)),
-    );
+    await waitFor(() => expect(openBrowser).toHaveBeenCalledWith(INVOICE_URL, expect.anything()));
     expect(screen.getByText(/Invoices for Mintek go to accounts@mintek.com.au\./)).toBeTruthy();
   });
 
@@ -166,7 +170,7 @@ describe('organisation', () => {
     };
     await setup();
     expect(await screen.findByText(/Payment methods open once your first invoice/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Manage' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Manage card' })).toBeDisabled();
   });
 
   it('labels the monthly charge as above the commitment on annual plans', async () => {

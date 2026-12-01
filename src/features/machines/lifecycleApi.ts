@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { paymentSheetParams, type PaymentSheetParams } from '@/features/billing/paymentSheet';
+import { paymentSheetFrom, type PaymentSheetParams } from '@/features/billing/paymentSheet';
 import { http } from '@/lib/http';
 import { machineKeys } from './api';
 
@@ -201,11 +201,10 @@ export function usePayFinalCharge(id: string) {
         { retry: false },
       );
       const url = raw?.paymentUrl;
-      const sheet = paymentSheetParams.safeParse(raw?.paymentSheet);
       return {
         ...asCheck(raw),
         paymentUrl: typeof url === 'string' && url ? url : null,
-        paymentSheet: sheet.success ? sheet.data : null,
+        paymentSheet: paymentSheetFrom(raw, 'final-charge'),
       };
     },
   });

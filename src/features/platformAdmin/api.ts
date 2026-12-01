@@ -139,7 +139,7 @@ export function useAuditLog(range: AuditRange) {
 
 // Billing -----------------------------------------------------------------------------------
 
-const billingOrg = z
+export const billingOrg = z
   .object({
     id: str,
     organisationId: str,
@@ -155,7 +155,15 @@ const billingOrg = z
       .loose()
       .nullish(),
     overdueInvoiceCount: z.number().default(0),
+    /** Due date of the oldest overdue invoice (was `firstOverdueNoticeAt`). */
+    firstOverdueDueOn: str,
     usageFlagged: z.boolean().nullish(),
+    paymentType: str,
+    accountStatus: str,
+    freePeriod: z
+      .object({ freeUntil: z.string(), freePercent: z.number(), active: z.boolean().nullish() })
+      .loose()
+      .nullish(),
   })
   .loose()
   .transform((o) => ({

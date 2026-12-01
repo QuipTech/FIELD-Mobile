@@ -5,10 +5,15 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiError, NetworkError } from '@/lib/http';
 import { billingApi, billingCalls, resetBillingApi } from '@/test/fakeBillingHttp';
-import { DUE, PAID } from '@/test/fixtures/billing';
+import { DUE, NOT_REQUIRED, PAID } from '@/test/fixtures/billing';
+import { billingKeys } from '../types';
 import { PaymentRequired } from '../PaymentRequired';
 import { StatusUnavailable } from '../StatusUnavailable';
 import { usePaymentGate } from '../usePaymentGate';
+
+// The session modules load Amplify, which can't run in Jest.
+jest.mock('aws-amplify/auth', () => ({ fetchAuthSession: jest.fn() }));
+jest.mock('aws-amplify/utils', () => ({ Hub: { listen: () => () => undefined } }));
 
 jest.mock('@/lib/http', () => ({
   ...jest.requireActual('@/lib/http'),
@@ -37,7 +42,12 @@ async function renderWithClient(ui: React.ReactElement) {
       </QueryClientProvider>
     </SafeAreaProvider>,
   );
+  return client;
 }
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+// prettier-ignore
+const serverError = () => { throw new ApiError(503, 'Service unavailable'); };
 
 function Gate({ enabled = true }: { enabled?: boolean }) {
   usePaymentGate(enabled);
@@ -71,11 +81,51 @@ describe('payment gate on Home', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
-  it('blocks when the API answers with a server error', async () => {
-    billingApi['GET /me/billing'] = () => {
-      throw new ApiError(503, 'Service unavailable');
-    };
+  it.each([
+    ['no personal subscription is required (the default)', NOT_REQUIRED],
+    [
+      'the flag is off, even if paymentRequired slipped through',
+      { ...DUE, userSubscriptionRequired: false },
+    ],
+    ['the field is missing (older API)', { ...DUE, userSubscriptionRequired: undefined }],
+  ])('stays closed when %s', async (_, status) => {
+    billingApi['GET /me/billing'] = status;
     await renderWithClient(<Gate />);
+    await waitFor(() =>
+      expect(billingCalls).toContainEqual({ method: 'GET', path: '/me/billing' }),
+    );
+    await settle();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('never blocks on a server error with no status read yet', async () => {
+    billingApi['GET /me/billing'] = serverError;
+    await renderWithClient(<Gate />);
+    await waitFor(() =>
+      expect(billingCalls).toContainEqual({ method: 'GET', path: '/me/billing' }),
+    );
+    await settle();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('never blocks on a server error when the last status said no subscription is required', async () => {
+    billingApi['GET /me/billing'] = NOT_REQUIRED;
+    const client = await renderWithClient(<Gate />);
+    await waitFor(() => expect(client.getQueryData(billingKeys.personal)).toBeTruthy());
+    billingApi['GET /me/billing'] = serverError;
+    await client.refetchQueries({ queryKey: billingKeys.personal });
+    await waitFor(() => expect(client.getQueryState(billingKeys.personal)?.error).toBeTruthy());
+    await settle();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('blocks on a server error when the last status said a subscription is required', async () => {
+    billingApi['GET /me/billing'] = PAID;
+    const client = await renderWithClient(<Gate />);
+    await waitFor(() => expect(client.getQueryData(billingKeys.personal)).toBeTruthy());
+    expect(mockPush).not.toHaveBeenCalled();
+    billingApi['GET /me/billing'] = serverError;
+    await client.refetchQueries({ queryKey: billingKeys.personal });
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/payment-required'));
   });
 

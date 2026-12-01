@@ -24,6 +24,7 @@ jest.mock('aws-amplify/auth', () => ({
   getCurrentUser: jest.fn(),
 }));
 jest.mock('aws-amplify/utils', () => ({ Hub: { listen: jest.fn() } }));
+jest.mock('../hostedUiSignOut', () => ({ skipHostedUiSignOut: jest.fn(async () => undefined) }));
 jest.mock('@/lib/queryClient', () => ({ queryClient: { clear: jest.fn() } }));
 const mockSync = jest.fn();
 const mockEnd = jest.fn();
@@ -124,7 +125,11 @@ describe('signInWithProvider', () => {
   it('signs in after the hosted UI completes', async () => {
     auth.signInWithRedirect.mockResolvedValue(undefined);
     await expect(signInWithProvider('Google')).resolves.toBe(true);
-    expect(auth.signInWithRedirect).toHaveBeenCalledWith({ provider: 'Google' });
+    // Private session: no iOS sign-in prompt, and sign-out never depends on the logout page.
+    expect(auth.signInWithRedirect).toHaveBeenCalledWith({
+      provider: 'Google',
+      options: { preferPrivateSession: true },
+    });
     expect(useSession.getState().status).toBe('signedIn');
   });
 

@@ -2,6 +2,7 @@ import { TurboModuleRegistry } from 'react-native';
 import { z } from 'zod';
 
 import { env } from '@/lib/env';
+import { log } from '@/lib/log';
 
 /**
  * What the API sends so the app can take a payment in Stripe's native Payment Sheet: a
@@ -52,6 +53,27 @@ function loadStripe(): StripeSdk | null {
 export function paymentSheetAvailable(): boolean {
   return loadStripe() !== null;
 }
+
+/**
+ * The Payment Sheet params in an API response (its `paymentSheet` field), or null. Logs why, so
+ * a fallback to the hosted Stripe page can be traced: only key names and flags, never secrets.
+ */
+export function paymentSheetFrom(raw: unknown, endpoint: string): PaymentSheetParams | null {
+  const body = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const parsed = paymentSheetParams.safeParse(body.paymentSheet);
+  const problems = parsed.success
+    ? null
+    : parsed.error.issues.map((i) => i.path.join('.') || 'paymentSheet').join(', ');
+  log('payment', `${endpoint}: route`, {
+    paymentSheet: body.paymentSheet == null ? 'missing' : problems ? `invalid: ${problems}` : 'ok',
+    nativeModule: paymentSheetAvailable(),
+    paymentUrlHost: typeof body.paymentUrl === 'string' ? hostOf(body.paymentUrl) : null,
+    responseKeys: Object.keys(body),
+  });
+  return parsed.success ? parsed.data : null;
+}
+
+const hostOf = (url: string) => /^https?:\/\/([^/?#]+)/i.exec(url)?.[1] ?? 'unparseable';
 
 /**
  * Opens Stripe's native Payment Sheet for one PaymentIntent. Resolves 'paid' when Stripe reports

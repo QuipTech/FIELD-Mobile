@@ -7,6 +7,10 @@ import { validateAddress } from '../address';
 import { formatBillingMonth, formatCents, formatPeriod } from '../format';
 import { handlePlanError } from '../planErrors';
 
+// The session modules load Amplify, which can't run in Jest.
+jest.mock('aws-amplify/auth', () => ({ fetchAuthSession: jest.fn() }));
+jest.mock('aws-amplify/utils', () => ({ Hub: { listen: () => () => undefined } }));
+
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (to: string) => mockPush(to) } }));
 jest.mock('../entitlements', () => ({ refreshEntitlements: jest.fn() }));

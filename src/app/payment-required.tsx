@@ -7,7 +7,7 @@ import { signOutUser } from '@/auth/flows';
 import { runAuth } from '@/auth/runAuth';
 import { PaymentRequired } from '@/features/billing/PaymentRequired';
 import { StatusUnavailable } from '@/features/billing/StatusUnavailable';
-import { isBlockingStatusError } from '@/features/billing/usePaymentGate';
+import { isBlockingStatusError, isPaymentDue } from '@/features/billing/usePaymentGate';
 import {
   confirmPayment,
   useConfirmOnForeground,
@@ -32,9 +32,10 @@ export default function PaymentRequiredRoute() {
     confirmPayment(client).finally(() => setChecking(false));
   };
   const { data, error } = personal;
-  // Closes once the API says the month is paid, or if the status can't be read for a reason that
-  // shouldn't block (offline: see isBlockingStatusError).
-  const paid = data ? !data.paymentRequired : !!error && !isBlockingStatusError(error);
+  // Closes once the API says the month is paid or no personal subscription is required, or if the
+  // status can't be read for a reason that shouldn't block (offline: see isBlockingStatusError).
+  const blocked = isBlockingStatusError(error, data);
+  const paid = (!!data || !!error) && !isPaymentDue(data, error);
   useConfirmOnForeground(!paid);
 
   useFocusEffect(
@@ -50,8 +51,8 @@ export default function PaymentRequiredRoute() {
   );
 
   const signOut = () => runAuth(signOutUser);
-  if (!data) {
-    if (!isBlockingStatusError(error)) return null;
+  if (!data || blocked) {
+    if (!blocked) return null;
     return (
       <StatusUnavailable
         message={errorMessage(error)}
