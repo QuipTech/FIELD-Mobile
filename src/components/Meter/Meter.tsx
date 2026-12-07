@@ -12,7 +12,7 @@ export type MeterProps = {
   label?: string;
   /** e.g. "Resets 1 Nov". */
   caption?: string;
-  /** Amber fill once usage passes the allowance (overage never blocks). */
+  /** Amber fill once usage passes the allowance. */
   tone?: 'primary' | 'warning';
   testID?: string;
 };

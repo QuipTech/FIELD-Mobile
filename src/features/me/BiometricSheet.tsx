@@ -45,9 +45,15 @@ export function BiometricSheet({ support, onClose, onConfirm }: BiometricSheetPr
     <Sheet
       visible={!!support}
       onClose={close}
-      title={`Turn on ${label}`}
+      title={`Set up ${label}`}
       footer={
-        <Button label="Turn on" onPress={confirm} disabled={!password} loading={saving} fullWidth />
+        <Button
+          label="Continue"
+          onPress={confirm}
+          disabled={!password}
+          loading={saving}
+          fullWidth
+        />
       }
     >
       <Text color="muted">

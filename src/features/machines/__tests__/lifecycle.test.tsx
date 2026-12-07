@@ -69,56 +69,38 @@ describe('LifecycleCard', () => {
 
 const BLOCKED: DeletionCheck = {
   canDelete: false,
-  blocker: 'final_charge_due',
+  blocker: 'open_cases',
   message: null,
-  finalInvoiceFrom: null,
-  unpaidInvoices: [],
-  finalCharge: {
-    amountCents: 1550,
-    months: [
-      {
-        periodStart: '2026-11-01',
-        lastUsedOn: '2026-11-10',
-        daysUsed: 10,
-        daysInMonth: 30,
-        monthlyRateCents: 4650,
-        amountCents: 1550,
-      },
-    ],
-  },
 };
 
 describe('DeletionBlocked', () => {
-  it('breaks down the final charge and offers to pay it', async () => {
+  it('explains what blocks the deletion, with no payment step', async () => {
+    await renderUi(<DeletionBlocked check={BLOCKED} onDeactivate={jest.fn()} />);
+    expect(screen.getByText('Close this machine’s open cases first.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /pay/i })).toBeNull();
+  });
+
+  it('never shows the API’s payment wording', async () => {
     await renderUi(
       <DeletionBlocked
-        machineId="m1"
-        check={BLOCKED}
-        onRecheck={jest.fn(async () => undefined)}
+        check={{ ...BLOCKED, blocker: 'final_charge_due', message: 'Pay the final charge first.' }}
         onDeactivate={jest.fn()}
       />,
     );
-    expect(screen.getByText('November 2026')).toBeTruthy();
-    expect(screen.getAllByText('A$15.50')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Pay final charge' })).toBeTruthy();
+    expect(screen.getByText(/Contact QuipTech support/)).toBeTruthy();
+    expect(screen.queryByText(/pay|charge/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /pay/i })).toBeNull();
   });
 
   it('offers Deactivate when the machine is still active', async () => {
     const onDeactivate = jest.fn();
     await renderUi(
       <DeletionBlocked
-        machineId="m1"
-        check={{
-          ...BLOCKED,
-          blocker: 'needs_deactivation',
-          finalCharge: null,
-          message: 'Deactivate first.',
-        }}
-        onRecheck={jest.fn(async () => undefined)}
+        check={{ ...BLOCKED, blocker: 'needs_deactivation' }}
         onDeactivate={onDeactivate}
       />,
     );
-    expect(screen.getByText('Deactivate first.')).toBeTruthy();
+    expect(screen.getByText('Deactivate this machine first.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Deactivate machine' }));
     expect(onDeactivate).toHaveBeenCalled();
   });

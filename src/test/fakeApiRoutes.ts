@@ -1,5 +1,5 @@
 /**
- * Fake API answers for cases, notifications, Ask AI, billing and `/auth/me`, shaped like the
+ * Fake API answers for cases, notifications, Ask AI and `/auth/me`, shaped like the
  * Backend API Reference (2026-10-22). Used by `installFakeApi`.
  */
 
@@ -74,7 +74,13 @@ const page = (items: unknown[]) => ({ items, total: items.length, page: 1, pageS
 
 const EXACT: Record<string, unknown> = {
   '/machines/HT-2201/snapshots': [
-    { id: 's2', takenAt: at(200), takenBy: null, trigger: 'component_replaced', isKnownGood: false },
+    {
+      id: 's2',
+      takenAt: at(200),
+      takenBy: null,
+      trigger: 'component_replaced',
+      isKnownGood: false,
+    },
     {
       id: 's1',
       takenAt: at(400),
@@ -85,7 +91,13 @@ const EXACT: Record<string, unknown> = {
   ],
   '/machines/HT-2201/snapshots/diff': {
     from: { id: 's1', takenAt: at(400), takenBy: null, trigger: 'service', isKnownGood: true },
-    to: { id: 's2', takenAt: at(200), takenBy: null, trigger: 'component_replaced', isKnownGood: false },
+    to: {
+      id: 's2',
+      takenAt: at(200),
+      takenBy: null,
+      trigger: 'component_replaced',
+      isKnownGood: false,
+    },
     rows: [{ kind: 'changed', componentName: 'Main pump', before: '4T-9410', after: '4T-9455' }],
     unchanged: [{ componentName: 'Controller', value: 'v4.2.1' }],
   },
@@ -120,35 +132,7 @@ const EXACT: Record<string, unknown> = {
   '/ai/conversations': [
     { id: 'c1', title: 'Show me the drill rod change procedure', machine: null, updatedAt: at(96) },
   ],
-  '/organisation/subscription': {
-    plan: 'ASSET_PRO',
-    status: 'active',
-    currentPeriodEnd: '2027-04-14T00:00:00.000Z',
-    assetCount: 42,
-  },
-  '/me/billing': {
-    exempt: false,
-    coveredByOrganisation: true,
-    paymentRequired: false,
-    monthlyCents: 2900,
-    currency: 'AUD',
-    timezone: 'Australia/Sydney',
-    periodStart: '2026-10-01',
-    periodEnd: '2026-11-01',
-    invoiceId: null,
-    invoiceStatus: null,
-    gstCents: null,
-    totalCents: null,
-    hostedInvoiceUrl: null,
-  },
-  '/me/billing/invoices': [],
   '/users/me/deletion-eligibility': { canDelete: true, blockedReason: null },
-  '/organisation/entitlements': ['fleet.register', 'ai.assistant', 'asset.history'].map((f) => ({
-    featureCode: f,
-    isActive: true,
-    limit: null,
-    validUntil: null,
-  })),
   '/dashboard/admin': {
     machinesDown: 1,
     casesNearSlaBreach: { total: 0, breached: 0, cases: [] },

@@ -1,6 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Alert } from 'react-native';
 
+import { explainPermissionDenied } from '@/lib/permissionPrompts';
+
 /** A square photo picked for the profile, as React Native's FormData file part. */
 export type AvatarFile = { uri: string; name: string; type: string };
 
@@ -12,11 +14,8 @@ async function pick(source: 'camera' | 'library'): Promise<AvatarFile | null> {
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
-    throw new Error(
-      source === 'camera'
-        ? 'Camera access is off. Turn it on in Settings to take a photo.'
-        : 'Photo access is off. Turn it on in Settings to choose a photo.',
-    );
+    explainPermissionDenied(source === 'camera' ? 'camera' : 'photos');
+    return null;
   }
   const options: ImagePicker.ImagePickerOptions = {
     mediaTypes: ['images'],

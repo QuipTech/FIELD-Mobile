@@ -13,10 +13,10 @@ const STATE: Record<string, { label: string; tone: PillTone; note: string }> = {
   registered: {
     label: 'Not activated',
     tone: 'amber',
-    note: 'Not billed. Activate it for full history, configuration, photos and AI.',
+    note: 'Activate it for full history, configuration, photos and AI.',
   },
-  active: { label: 'Active', tone: 'success', note: 'Billed with your active fleet.' },
-  archived: { label: 'Archived', tone: 'muted', note: 'Not billed. Records are kept.' },
+  active: { label: 'Active', tone: 'success', note: 'Part of your active fleet.' },
+  archived: { label: 'Archived', tone: 'muted', note: 'Records are kept.' },
   sold: { label: 'Sold', tone: 'muted', note: 'Sold: records are read-only.' },
 };
 
@@ -53,7 +53,7 @@ function EventRow({ e }: { e: LifecycleEvent }) {
   );
 }
 
-/** Portal: Lifecycle and billing. Only the actions the API lists are offered. */
+/** Portal: Lifecycle. Only the actions the API lists are offered. */
 export function LifecycleCard({
   info,
   busy,
@@ -75,7 +75,7 @@ export function LifecycleCard({
   return (
     <Card style={{ gap: 12 }}>
       <View style={styles.head}>
-        <Text style={styles.title}>Lifecycle and billing</Text>
+        <Text style={styles.title}>Lifecycle</Text>
         <Pill label={state?.label ?? info.lifecycleState} tone={state?.tone ?? 'neutral'} />
       </View>
       {state && (

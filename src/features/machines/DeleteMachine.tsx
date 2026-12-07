@@ -18,7 +18,6 @@ export function DeleteMachine({ machineId, label }: { machineId: string; label: 
   const check = useDeletionCheck(machineId);
   const lifecycle = useLifecycleActions(machineId);
   const recheck = () => void check.refetch();
-  const recheckFor = async () => (await check.refetch()).data;
 
   if (check.isPending) {
     return (
@@ -50,12 +49,7 @@ export function DeleteMachine({ machineId, label }: { machineId: string; label: 
             />
           }
         >
-          <DeletionBlocked
-            machineId={machineId}
-            check={data}
-            onRecheck={recheckFor}
-            onDeactivate={() => lifecycle.run('deactivate')}
-          />
+          <DeletionBlocked check={data} onDeactivate={() => lifecycle.run('deactivate')} />
         </DetailScreen>
       )}
       {lifecycle.sheets}
@@ -85,7 +79,7 @@ function ConfirmDelete({
       },
       onError: (e) => {
         toast.show(errorMessage(e));
-        // Something changed since the check (a case opened, an invoice…): check again.
+        // Something changed since the check (a case opened…): check again.
         if (e instanceof ApiError && e.status === 409) onChanged();
       },
     });
@@ -103,10 +97,7 @@ function ConfirmDelete({
       }
     >
       <Text variant="section">Delete {label}?</Text>
-      <Text color="muted">
-        It’s removed from your fleet and Machines list. Billing is settled, so nothing more is
-        charged for it.
-      </Text>
+      <Text color="muted">It’s removed from your fleet and Machines list.</Text>
       <Input
         label="Reason"
         value={reason}

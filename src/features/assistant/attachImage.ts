@@ -2,6 +2,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
+import { explainPermissionDenied } from '@/lib/permissionPrompts';
+
 /** A photo ready to send with a question (`image` on `POST /ai/ask`). */
 export type AskImage = { uri: string; mediaType: string; data: string };
 
@@ -17,11 +19,8 @@ async function pick(source: 'camera' | 'library'): Promise<AskImage | null> {
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
-    throw new Error(
-      source === 'camera'
-        ? 'Camera access is off. Turn it on in Settings to take a photo.'
-        : 'Photo access is off. Turn it on in Settings to attach a photo.',
-    );
+    explainPermissionDenied(source === 'camera' ? 'camera' : 'photos');
+    return null;
   }
   const options = {
     mediaTypes: ['images'] as ImagePicker.MediaType[],

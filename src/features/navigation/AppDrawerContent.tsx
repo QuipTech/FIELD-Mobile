@@ -3,7 +3,6 @@ import { router, usePathname, type Href } from 'expo-router';
 import { DrawerContentScrollView, type DrawerContentComponentProps } from 'expo-router/drawer';
 import {
   CircleHelp,
-  CreditCard,
   Database,
   FileText,
   House,
@@ -36,7 +35,6 @@ const ADMIN_ITEMS = [
   { href: '/admin/users', label: 'Users', icon: Users },
   { href: '/admin/roles', label: 'Roles & permissions', icon: UserCog },
   { href: '/admin/audit-log', label: 'Audit log', icon: ScrollText },
-  { href: '/admin/billing', label: 'Billing', icon: CreditCard },
   { href: '/admin/demo-requests', label: 'Demo requests', icon: Mail },
   { href: '/admin/ai-configuration', label: 'AI configuration', icon: SlidersHorizontal },
   { href: '/admin/machine-library', label: 'Machine library', icon: Database },

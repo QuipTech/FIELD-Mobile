@@ -19,17 +19,13 @@ const SUPPORT_LINKS = {
 const SCHEME = 'quiptechfield';
 const EAS_PROJECT_ID = '0d1bab1e-7439-4c09-b7a9-b2b4e2b1ab1a';
 const BASE_ID = 'au.com.quiptechfield.field';
-const IOS_BASE_ID = 'com.qubetech.field';
+const IOS_BASE_ID = 'com.quiptech.field';
+// Xcode archives take the build number from here; raise it for every App Store Connect upload.
+// (EAS builds use their own remote counter, see eas.json.)
+const IOS_BUILD_NUMBER = '8';
 // Bare workflow (android/ exists) disallows runtimeVersion policies; keep this equal to the app version.
 const APP_VERSION = '1.0.0';
 const FACE_ID_PERMISSION = 'Allow $(PRODUCT_NAME) to use Face ID to sign you in.';
-/**
- * How technicians pay their personal monthly fee. 'in-app' opens the Stripe invoice in an in-app
- * browser; 'web' shows the status only and asks them to pay on the web portal. iOS uses 'in-app'
- * too, but Apple may require in-app purchase for a personal subscription paid inside the app
- * (organisation billing is fine): switch iOS back to 'web' if App Review rejects it.
- */
-const PERSONAL_CHECKOUT = { ios: 'in-app', android: 'in-app' };
 const MICROPHONE_PERMISSION =
   'Allow $(PRODUCT_NAME) to use the microphone so you can ask AI by voice.';
 
@@ -117,7 +113,8 @@ module.exports = ({ config }) => {
     userInterfaceStyle: 'light',
     ios: {
       supportsTablet: true,
-      bundleIdentifier: `${IOS_BASE_ID}`,
+      bundleIdentifier: IOS_BASE_ID,
+      buildNumber: IOS_BUILD_NUMBER,
       // Signing team, so regenerating ios/ (expo prebuild --clean) keeps it.
       appleTeamId: '24HQJNY8VT',
       usesAppleSignIn: true,
@@ -150,12 +147,8 @@ module.exports = ({ config }) => {
       'expo-status-bar',
       'expo-dev-client',
       'expo-updates',
-      // Stripe pages (invoices, Customer Portal) open in an in-app browser session.
+      // Document and file pages open in an in-app browser session.
       'expo-web-browser',
-      // Native Payment Sheet for the final charge when deleting a machine.
-      // The plugin reads its options without a default, so it needs an object even when empty.
-      // Add merchantIdentifier / enableGooglePay here to turn on Apple Pay / Google Pay.
-      ['@stripe/stripe-react-native', { merchantIdentifier: '', enableGooglePay: false }],
       ...PERMISSION_PLUGINS,
       [
         // Push via the backend (SNS → APNs / FCM). Adds the iOS aps-environment entitlement.
@@ -184,7 +177,6 @@ module.exports = ({ config }) => {
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN || '',
       scheme: SCHEME,
       cognito: env.cognito,
-      personalCheckout: PERSONAL_CHECKOUT,
       supportLinks: SUPPORT_LINKS,
       eas: { projectId: EAS_PROJECT_ID },
     },

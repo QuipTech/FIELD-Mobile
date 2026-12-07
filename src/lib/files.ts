@@ -7,7 +7,7 @@ import { env } from './env';
 import { getToken } from './http/auth';
 
 /**
- * Opens a page (a signed file URL, a hosted invoice) in the in-app browser: a page sheet on iOS,
+ * Opens a page (e.g. a signed file URL) in the in-app browser: a page sheet on iOS,
  * a Custom Tab on Android. Resolves when the user closes it.
  */
 export async function openInAppBrowser(url: string): Promise<void> {

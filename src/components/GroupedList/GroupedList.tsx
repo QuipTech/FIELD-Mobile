@@ -43,7 +43,7 @@ export type GroupedRowProps = {
   trailing?: ReactNode;
   /** Pressable rows show a chevron unless this is false (e.g. Sign out). */
   chevron?: boolean;
-  /** Muted label for placeholder rows, e.g. "No invoices yet". */
+  /** Muted label for placeholder rows, e.g. "Nothing here yet". */
   muted?: boolean;
   onPress?: () => void;
 };

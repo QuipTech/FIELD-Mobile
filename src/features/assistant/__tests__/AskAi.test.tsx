@@ -119,10 +119,10 @@ describe('AskAi', () => {
     expect(screen.queryByText(/^Admin · Confidence/)).toBeNull();
   });
 
-  it('shows admins org usage, overage and answer diagnostics', async () => {
+  it('shows admins org usage and answer diagnostics', async () => {
     await setup(SAMPLE_THREAD, undefined, true);
     expect(screen.getByText('Org: 3,820 of 5,000 queries')).toBeTruthy();
-    expect(screen.getByText(/^Overage \$0\.04 each/)).toBeTruthy();
+    expect(screen.queryByText(/Overage/)).toBeNull();
     expect(screen.getByText('Admin · Confidence 0.91 · 4 sections · logged')).toBeTruthy();
   });
 });

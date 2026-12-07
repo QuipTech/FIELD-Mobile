@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { useAccess } from './access';
-import { BILLING_PERMISSION, capabilitiesFrom, type Capabilities } from './me';
+import { capabilitiesFrom, type Capabilities } from './me';
 
 export type Role = {
   roles: string[];
@@ -15,8 +15,6 @@ export type Role = {
   isCustomer: boolean;
   /** QuipTech support: the staff case queue and internal notes. */
   isStaff: boolean;
-  /** Organisation invoices, plans and the Stripe portal. */
-  canManageBilling: boolean;
   /** False until access has been read from the stored session. */
   loaded: boolean;
   /** Display and broad layout only: tenants create custom roles, so prefer `can()`. */
@@ -42,7 +40,6 @@ export function useRole(): Role {
       isAdmin,
       isCustomer: !isAdmin && !caps.isSupportStaff,
       isStaff: caps.isSupportStaff || caps.isPlatformAdmin,
-      canManageBilling: permissionSet.has(BILLING_PERMISSION),
       loaded,
       hasRole: (role) =>
         lower(typeof role === 'string' ? [role] : role).some((r) => roleSet.has(r)),

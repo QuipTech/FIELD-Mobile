@@ -100,7 +100,6 @@ describe('Administration', () => {
     ['Users', '/admin/users'],
     ['Roles & permissions', '/admin/roles'],
     ['Audit log', '/admin/audit-log'],
-    ['Billing', '/admin/billing'],
     ['Demo requests', '/admin/demo-requests'],
     ['AI configuration', '/admin/ai-configuration'],
   ])('opens %s for platform admins', async (label, path) => {

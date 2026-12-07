@@ -41,7 +41,8 @@ export function toMember(m: z.infer<typeof member>): TeamMember {
   };
 }
 
-const teamPage = z.object({ items: z.array(member), total: z.number() });
+/** `GET /team` lists people under `users`. */
+export const teamPage = z.object({ users: z.array(member), total: z.number() });
 const teamKey = ['team'] as const;
 
 export function useTeam(search: string) {
@@ -51,7 +52,7 @@ export function useTeam(search: string) {
       const page = teamPage.parse(
         await http.get('/team', { query: { search: search.trim(), pageSize: 100 } }),
       );
-      return { members: page.items.map(toMember), total: page.total };
+      return { members: page.users.map(toMember), total: page.total };
     },
   });
 }

@@ -1,7 +1,8 @@
 import type { CameraView as CameraViewType } from 'expo-camera';
 import { Camera, CameraOff } from 'lucide-react-native';
 import type { ReactNode, Ref } from 'react';
-import { Linking, View } from 'react-native';
+import { router } from 'expo-router';
+import { Linking, Pressable, View } from 'react-native';
 
 import { BrandButton } from '@/components/BrandButton/BrandButton';
 import { Text } from '@/components/Text/Text';
@@ -40,26 +41,44 @@ export function CameraSurface(props: CameraSurfaceProps) {
   );
 }
 
+/** Closes the camera screen without answering the permission question. */
+const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
 function LiveCamera({ mode, onBarcode, cameraRef, onReady, children }: CameraSurfaceProps) {
   const { CameraView, useCameraPermissions } = expoCamera!;
   const [permission, requestPermission] = useCameraPermissions();
 
   if (!permission) return null;
   if (!permission.granted) {
-    const canAsk = permission.canAskAgain;
+    const icon = <Camera size={28} color={colors.onBrandMuted} strokeWidth={1.75} />;
+    // Not asked yet: explain why, then "Continue" opens the system prompt.
+    if (permission.status === 'undetermined' && permission.canAskAgain) {
+      return (
+        <Message
+          icon={icon}
+          title="Camera"
+          body={
+            mode === 'scan'
+              ? 'FIELD uses the camera to read asset tags.'
+              : 'FIELD uses the camera to photograph machines for the log.'
+          }
+          action={{ label: 'Continue', onPress: () => void requestPermission() }}
+          secondary={{ label: 'Not now', onPress: leave }}
+        />
+      );
+    }
+    // Refused or restricted: say so and point to Settings. Everything else in the app still works.
     return (
       <Message
-        icon={<Camera size={28} color={colors.onBrandMuted} strokeWidth={1.75} />}
-        title="Allow camera access"
+        icon={icon}
+        title="Camera access is off"
         body={
           mode === 'scan'
-            ? 'FIELD uses the camera to read asset tags.'
-            : 'FIELD uses the camera to photograph machines for the log.'
+            ? 'To scan asset tags, turn on the camera for FIELD in Settings. You can also type the fleet number.'
+            : 'To photograph machines, turn on the camera for FIELD in Settings.'
         }
-        action={{
-          label: canAsk ? 'Allow camera' : 'Open Settings',
-          onPress: () => (canAsk ? requestPermission() : Linking.openSettings()),
-        }}
+        action={{ label: 'Open Settings', onPress: () => void Linking.openSettings() }}
+        secondary={{ label: 'Not now', onPress: leave }}
       />
     );
   }
@@ -84,11 +103,13 @@ function Message({
   title,
   body,
   action,
+  secondary,
 }: {
   icon: ReactNode;
   title: string;
   body: string;
   action?: { label: string; onPress: () => void };
+  secondary?: { label: string; onPress: () => void };
 }) {
   return (
     <View style={styles.center}>
@@ -105,6 +126,19 @@ function Message({
           onPress={action.onPress}
           style={styles.permissionButton}
         />
+      )}
+      {secondary && (
+        <Pressable
+          onPress={secondary.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={secondary.label}
+          hitSlop={8}
+          style={styles.secondaryAction}
+        >
+          <Text variant="caption" color="onBrandMuted">
+            {secondary.label}
+          </Text>
+        </Pressable>
       )}
     </View>
   );

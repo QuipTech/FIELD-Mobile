@@ -13,7 +13,7 @@ export const adminKeys = {
   roles: ['platformAdmin', 'roles'] as const,
   permissions: ['platformAdmin', 'permissions'] as const,
   audit: (range: AuditRange) => ['platformAdmin', 'audit', range] as const,
-  billing: ['platformAdmin', 'billing'] as const,
+  organisations: ['platformAdmin', 'organisations'] as const,
   demos: (status: string, search: string) => ['platformAdmin', 'demos', status, search] as const,
   demo: (id: string) => ['platformAdmin', 'demo', id] as const,
   aiPlatform: ['platformAdmin', 'ai', 'platform'] as const,
@@ -137,33 +137,15 @@ export function useAuditLog(range: AuditRange) {
   });
 }
 
-// Billing -----------------------------------------------------------------------------------
+// Organisations ------------------------------------------------------------------------------
 
-export const billingOrg = z
+const organisation = z
   .object({
     id: str,
     organisationId: str,
     name: str,
     organisationName: str,
     organisation: z.object({ id: z.string(), name: z.string() }).nullish(),
-    plan: z
-      .object({ planCode: z.string(), term: str, committedQty: num, status: str })
-      .loose()
-      .nullish(),
-    billingAccount: z
-      .object({ suspendedAt: str, stripeCustomerId: str, accountName: str })
-      .loose()
-      .nullish(),
-    overdueInvoiceCount: z.number().default(0),
-    /** Due date of the oldest overdue invoice (was `firstOverdueNoticeAt`). */
-    firstOverdueDueOn: str,
-    usageFlagged: z.boolean().nullish(),
-    paymentType: str,
-    accountStatus: str,
-    freePeriod: z
-      .object({ freeUntil: z.string(), freePercent: z.number(), active: z.boolean().nullish() })
-      .loose()
-      .nullish(),
   })
   .loose()
   .transform((o) => ({
@@ -171,11 +153,10 @@ export const billingOrg = z
     key: o.organisation?.id ?? o.organisationId ?? o.id ?? '',
     displayName: o.organisation?.name ?? o.organisationName ?? o.name ?? 'Organisation',
   }));
-export type BillingOrg = z.infer<typeof billingOrg>;
 
-export function useBillingOrganisations() {
+export function useOrganisations() {
   return useQuery({
-    queryKey: adminKeys.billing,
-    queryFn: async () => listOf(billingOrg).parse(await http.get('/admin/billing/organisations')),
+    queryKey: adminKeys.organisations,
+    queryFn: async () => listOf(organisation).parse(await http.get('/admin/billing/organisations')),
   });
 }

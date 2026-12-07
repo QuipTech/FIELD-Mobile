@@ -9,15 +9,15 @@ import { Segmented } from '@/components/Segmented/Segmented';
 import { Text } from '@/components/Text/Text';
 import { errorMessage } from '@/lib/http';
 import { makeStyles, useTheme } from '@/theme';
-import { useAdminUsers, useBillingOrganisations } from '../api';
+import { useAdminUsers, useOrganisations } from '../api';
 import type { AccessLevel, TargetType } from './groupsApi';
 
 const LIMIT = 30;
 type Target = { id: string; name: string; detail?: string };
 
-/** Organisations (from billing) or people (from Users), filtered on device. */
+/** Organisations or people (from Users), filtered on device. */
 function useTargets(type: TargetType, q: string) {
-  const orgs = useBillingOrganisations();
+  const orgs = useOrganisations();
   const users = useAdminUsers();
   const query = type === 'organisation' ? orgs : users;
   const all: Target[] =

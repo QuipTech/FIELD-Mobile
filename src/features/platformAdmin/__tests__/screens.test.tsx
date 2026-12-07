@@ -3,7 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { AdminBilling } from '../AdminBilling';
 import { AdminRoles } from '../AdminRoles';
 import { AdminUsers } from '../AdminUsers';
 import { AiConfiguration } from '../AiConfiguration';
@@ -54,40 +53,7 @@ const mockRoutes: Record<string, unknown> = {
       },
     ],
   },
-  '/admin/billing/organisations': [
-    {
-      organisation: { id: 'o1', name: 'Acme' },
-      plan: { planCode: 'ASSET_PRO', term: 'monthly' },
-      billingAccount: { stripeCustomerId: 'cus_1' },
-      overdueInvoiceCount: 2,
-    },
-  ],
-  '/admin/billing/overview/invoices': {
-    summary: {
-      paid: { count: 10, paidCents: 42674, totalCents: 42674 },
-      unpaid: { count: 0, paidCents: 0, totalCents: 0 },
-      failed: { count: 0, paidCents: 0, totalCents: 0 },
-      pending: { count: 1, paidCents: 0, totalCents: 0 },
-      refunded: { count: 0, paidCents: 0, totalCents: 0 },
-      void: { count: 0, paidCents: 0, totalCents: 0 },
-    },
-    total: 1,
-    items: [
-      {
-        id: 'in1',
-        kind: 'organisation',
-        category: 'paid',
-        organisationName: 'TRT',
-        periodStart: '2026-10-01',
-        totalCents: 1498,
-        totalExGstCents: 1362,
-        amountPaidCents: 1498,
-        amountRefundedCents: 0,
-        amountCreditedCents: 0,
-        hostedInvoiceUrl: 'https://invoice.stripe.com/i/test',
-      },
-    ],
-  },
+  '/admin/billing/organisations': [{ organisation: { id: 'o1', name: 'Acme' } }],
   '/admin/demo-requests': {
     total: 1,
     items: [
@@ -164,19 +130,6 @@ it('shows audit events', async () => {
   await setup(<AuditLog />);
   expect(await screen.findByText('Role changed')).toBeTruthy();
   expect(screen.getByText('1 event')).toBeTruthy();
-});
-
-it('shows billing totals, invoices with their Stripe link, and organisations', async () => {
-  await setup(<AdminBilling />);
-  expect(await screen.findByText('TRT')).toBeTruthy();
-  expect(screen.getByLabelText(/^Collected: A\$426\.74/)).toBeTruthy();
-  expect(screen.getByLabelText(/^Pending: 1/)).toBeTruthy();
-  expect(screen.getByRole('link', { name: "Open TRT's invoice in Stripe" })).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: /^TRT, Oct 2026/ }));
-  expect(screen.getByText('Open in Stripe')).toBeTruthy();
-  await fireEvent.press(screen.getByText('Organisations'));
-  expect(await screen.findByText('Acme')).toBeTruthy();
-  expect(screen.getByText('2 overdue')).toBeTruthy();
 });
 
 it('lists demo requests with their status', async () => {

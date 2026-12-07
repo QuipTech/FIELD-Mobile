@@ -8,7 +8,7 @@ export type BrandCardProps = {
   onPress?: () => void;
   /** Required when `onPress` is set; screen readers read it instead of the children. */
   accessibilityLabel?: string;
-  /** Violet outline, e.g. the chosen plan. */
+  /** Violet outline, e.g. the chosen option. */
   highlighted?: boolean;
   style?: StyleProp<ViewStyle>;
 };

@@ -28,9 +28,8 @@ const FAQS = [
       'Use Ask AI for a question, or open Support cases from the menu or Me tab to review your cases and contact support. Check AI answers against approved documentation before carrying out work.',
   },
   {
-    question: 'Where are billing and notification settings?',
-    answer:
-      'Open Me for Plan & usage or Billing & plan, depending on your account permissions. The Notifications switch is under Offline & preferences.',
+    question: 'Where are the notification settings?',
+    answer: 'Open Me. The Notifications switch is under Offline & preferences.',
   },
 ];
 

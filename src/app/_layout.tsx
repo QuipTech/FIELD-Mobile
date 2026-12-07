@@ -7,8 +7,6 @@ import { configureAmplify } from '@/auth/amplify';
 import { registerApiTokenProvider } from '@/auth/apiSession';
 import { startBiometricSync } from '@/auth/biometrics';
 import { signOutUser } from '@/auth/flows';
-import { startEntitlementSync } from '@/features/billing/entitlements';
-import { startPlanErrorPrompts } from '@/features/billing/planErrors';
 import { runAuth } from '@/auth/runAuth';
 import { hydrateSession, listenForAuthEvents, useSession } from '@/auth/session';
 import { startPushSync } from '@/features/notifications/push';
@@ -26,7 +24,6 @@ const DETAIL_SCREENS = {
   'privacy-policy': 'Privacy policy',
   terms: 'Terms of service',
   cases: 'Cases',
-  billing: 'Billing & plan',
   'offline-sync': 'Offline & sync',
   'ai-history': 'AI history',
   'ai-review/[id]': 'Flagged answer',
@@ -42,7 +39,6 @@ const DETAIL_SCREENS = {
   'admin/roles/index': 'Roles & permissions',
   'admin/roles/[id]': 'Role',
   'admin/audit-log': 'Audit log',
-  'admin/billing': 'Billing',
   'admin/demo-requests/index': 'Demo requests',
   'admin/demo-requests/[id]': 'Demo request',
   'admin/ai-configuration': 'AI configuration',
@@ -73,15 +69,6 @@ const CAMERA_SCREEN = {
   animation: 'slide_from_bottom',
 } as const;
 const BARE = { headerShown: false } as const;
-/** A popup over the app until the user's own fee is paid: no header, no swipe to dismiss. */
-const PAYMENT_GATE = {
-  headerShown: false,
-  presentation: 'transparentModal',
-  animation: 'fade',
-  gestureEnabled: false,
-  contentStyle: { backgroundColor: 'transparent' },
-} as const;
-const STRIPE_RETURN = { ...PAYMENT_GATE, animation: 'none', gestureEnabled: true } as const;
 const FADE = { headerShown: false, animation: 'fade' } as const;
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -118,16 +105,12 @@ function RootStack() {
     hydrateOnboarding();
     hydrateSession();
     const stopAccess = startAccessSync();
-    const stopEntitlements = startEntitlementSync();
-    const stopPlanErrors = startPlanErrorPrompts();
     const stopBiometrics = startBiometricSync();
     const stopOutbox = startOutboxSync();
     const stopPush = startPushSync();
     const stopAuth = listenForAuthEvents();
     return () => {
       stopAccess();
-      stopEntitlements();
-      stopPlanErrors();
       stopBiometrics();
       stopOutbox();
       stopPush();
@@ -151,11 +134,6 @@ function RootStack() {
             <Stack.Screen name="capture" options={CAMERA_SCREEN} />
             <Stack.Screen name="capture-photo" options={CAMERA_SCREEN} />
             <Stack.Screen name="knowledge/search" options={FADE} />
-            <Stack.Screen name="payment-required" options={PAYMENT_GATE} />
-            {/* Stripe return links (hosted pages, Payment Sheet 3-D Secure): close straight away. */}
-            {(['billing-return', 'stripe-redirect'] as const).map((name) => (
-              <Stack.Screen key={name} name={name} options={STRIPE_RETURN} />
-            ))}
           </Stack.Protected>
           <Stack.Protected guard={status === 'profileRequired'}>
             <Stack.Screen name="complete-profile" options={BARE} />

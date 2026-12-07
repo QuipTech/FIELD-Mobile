@@ -23,8 +23,6 @@ const aiUsage = z
     changePercent: num,
     activeUsers: z.number().default(0),
     totalUsers: z.number().default(0),
-    avgCostPerQuery: z.number().default(0),
-    totalCost: z.number().default(0),
     unreviewedCount: z.number().default(0),
     flaggedInPeriod: z.number().default(0),
   })

@@ -3,13 +3,7 @@ import type { AiUsage, ChatMessage } from '@/features/assistant/data';
 /** The AI1 design's usage figures, for tests and previews. */
 export const SAMPLE_USAGE: Record<AiUsage['scope'], AiUsage> = {
   mine: { used: 142, limit: 500, scope: 'mine', resetsOn: '2026-11-01T00:00:00Z' },
-  org: {
-    used: 3820,
-    limit: 5000,
-    scope: 'org',
-    resetsOn: '2026-11-01T00:00:00Z',
-    overage: '$0.04',
-  },
+  org: { used: 3820, limit: 5000, scope: 'org', resetsOn: '2026-11-01T00:00:00Z' },
 };
 
 /** The M8 design's sample exchange. */

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useAccess } from '@/auth/access';
 import { useRole } from '@/auth/useRole';
 import { toast } from '@/components';
-import { useFeature } from '@/features/billing/entitlements';
 import { machineKeys, useMachines } from '@/features/machines/api';
 import { MachinesList } from '@/features/machines/MachinesList';
 import { usePullRefresh } from '@/lib/usePullRefresh';
@@ -18,8 +17,6 @@ export default function MachinesRoute() {
   const refresh = usePullRefresh(machineKeys.all);
   const { isAdmin, capabilities, can } = useRole();
   const mySite = useAccess((s) => s.profile?.site);
-  // Registering machines is a plan feature as well as a permission.
-  const canRegister = useFeature('fleet.register');
   return (
     <MachinesList
       {...refresh}
@@ -32,7 +29,7 @@ export default function MachinesRoute() {
       isAdmin={isAdmin || capabilities.canManageMachines}
       onAddMachine={
         // `machine.create` is what POST /machines checks (the portal's "Add machine" rule).
-        can('machine.create') && canRegister ? () => router.push('/add-machine') : undefined
+        can('machine.create') ? () => router.push('/add-machine') : undefined
       }
       onNearMe={() => toast.show('Sorting by distance is coming soon.')}
       onOpenMachine={(id) => router.push({ pathname: '/machine/[id]', params: { id } })}

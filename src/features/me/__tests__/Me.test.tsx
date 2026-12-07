@@ -14,7 +14,6 @@ const setup = async (data: Partial<MeData> = {}, isAdmin = false, extra: Partial
   const props: MeProps = {
     isAdmin,
     team: isAdmin ? SAMPLE_TEAM : undefined,
-    showBilling: isAdmin,
     name: 'Jonah Okoye',
     email: 'jonah@quiptech.com.au',
     initials: 'JO',
@@ -61,57 +60,33 @@ describe('Me', () => {
     expect(screen.queryByText('Security')).toBeNull();
   });
 
-  it('shows the profile, role and plan', async () => {
+  it('shows the profile and role', async () => {
     await setup();
     expect(screen.getByText('Jonah Okoye')).toBeTruthy();
     expect(screen.getByText('jonah@quiptech.com.au')).toBeTruthy();
     expect(screen.getByText('Technician · Pit 4')).toBeTruthy();
-    expect(screen.getByLabelText('Standard plan, Active. Renews 14 Apr 2027')).toBeTruthy();
     expect(screen.getByText(/Version 1\.0\.0/)).toBeTruthy();
   });
 
-  it('hides an internal/demo plan nobody pays for', async () => {
-    const plan = { ...SAMPLE_ME.plan!, name: 'Internal / demo' };
-    await setup({ plan }, true, { team: SAMPLE_TEAM });
-    expect(screen.queryByText('Internal / demo')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Billing & plan, 42 assets' })).toBeTruthy();
-  });
-
-  it('shows a technician their plan, managed by the admin', async () => {
+  it('shows technicians no team management', async () => {
     await setup();
     expect(screen.queryByRole('button', { name: /^Team & roles/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Billing & plan/ })).toBeNull();
   });
 
-  it('gives admins team and billing management', async () => {
+  it('gives admins team management and no billing or plan rows', async () => {
     const props = await setup({}, true);
     expect(screen.getByText('Admin · Pit 4')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Plan & usage/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Billing|Plan/ })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Team & roles, 42 users · 3 sites' }));
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Billing & plan, Standard · 42 assets' }),
-    );
-    expect(jest.mocked(props.onNavigate).mock.calls.map(([to]) => to)).toEqual(['team', 'billing']);
+    expect(jest.mocked(props.onNavigate).mock.calls.map(([to]) => to)).toEqual(['team']);
   });
 
-  it('hides Billing from users without billing.manage while no personal fee is required', async () => {
-    await setup();
-    expect(screen.queryByRole('button', { name: /^Plan & usage/ })).toBeNull();
-    await setup({}, true, { showBilling: false });
-    expect(screen.getByRole('button', { name: /^Team & roles/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Billing & plan/ })).toBeNull();
-  });
-
-  it('opens billing and the settings rows', async () => {
-    const props = await setup({}, false, { showBilling: true });
-    await fireEvent.press(
-      screen.getByRole('button', { name: 'Plan & usage, Standard · managed by your admin' }),
-    );
+  it('opens the settings rows', async () => {
+    const props = await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Offline downloads, 12 docs' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Language, English' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Replay welcome guide' }));
     expect(jest.mocked(props.onNavigate).mock.calls.map(([to]) => to)).toEqual([
-      'billing',
       'downloads',
       'language',
       'replayGuide',

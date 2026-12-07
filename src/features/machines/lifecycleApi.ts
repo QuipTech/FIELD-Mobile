@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { paymentSheetFrom, type PaymentSheetParams } from '@/features/billing/paymentSheet';
 import { http } from '@/lib/http';
 import { machineKeys } from './api';
 
-/** Machine lifecycle (activate / deactivate / archive / sell) and its billing impact. */
+/** Machine lifecycle (activate / deactivate / archive / sell). */
 
 const enc = encodeURIComponent;
 
@@ -35,36 +34,11 @@ export type MachineLifecycleInfo = Omit<z.infer<typeof lifecycle>, 'availableAct
   availableActions: LifecycleAction[];
 };
 
-const band = z.object({ from: z.number(), to: z.number().nullable(), unitCents: z.number() });
-const activationQuote = z.discriminatedUnion('pricing', [
-  z.object({ pricing: z.literal('contract'), timezone: z.string(), invoicedOn: z.string() }),
-  z.object({
-    pricing: z.literal('per_machine'),
-    term: z.enum(['monthly', 'annual']),
-    committedQty: z.number().nullable(),
-    timezone: z.string(),
-    invoicedOn: z.string(),
-    activeToday: z.number(),
-    machinesAfter: z.number(),
-    billableBefore: z.number(),
-    billableAfter: z.number(),
-    rateBeforeCents: z.number().nullable(),
-    rateAfterCents: z.number(),
-    monthlyBeforeCents: z.number(),
-    monthlyAfterCents: z.number(),
-    bands: z.array(band).default([]),
-  }),
-]);
-export type ActivationQuote = z.infer<typeof activationQuote>;
-
 export type LifecycleChangeResult = {
   machineId: string;
   action: LifecycleAction;
   fromState: LifecycleState;
   lifecycleState: LifecycleState;
-  countedFrom: string | null;
-  billedUntilExclusive: string | null;
-  enterpriseReviewRaised: boolean;
 };
 
 const KNOWN_ACTIONS: readonly string[] = [
@@ -77,7 +51,6 @@ const KNOWN_ACTIONS: readonly string[] = [
 
 export const lifecycleKeys = {
   one: (id: string) => ['machines', id, 'lifecycle'] as const,
-  quote: ['machines', 'activation-quote'] as const,
   deletion: (id: string) => ['machines', id, 'deletion-check'] as const,
 };
 
@@ -96,20 +69,6 @@ export function useLifecycle(id: string | undefined) {
         ),
       };
     },
-  });
-}
-
-/** What activating one more machine does to the bill; nothing is charged. */
-export function useActivationQuote(enabled: boolean) {
-  return useQuery({
-    queryKey: lifecycleKeys.quote,
-    enabled,
-    staleTime: 0,
-    gcTime: 0,
-    queryFn: async () =>
-      activationQuote.parse(
-        await http.get('/machines/lifecycle/activation-quote', { query: { count: 1 } }),
-      ),
   });
 }
 
@@ -139,47 +98,14 @@ export type DeletionBlocker =
   | 'unpaid_invoices'
   | 'final_charge_due';
 
-const finalChargeMonth = z.object({
-  periodStart: z.string(),
-  lastUsedOn: z.string(),
-  daysUsed: z.number(),
-  daysInMonth: z.number(),
-  monthlyRateCents: z.number(),
-  amountCents: z.number(),
-});
 const deletionCheck = z.object({
   canDelete: z.boolean(),
   blocker: z.string().nullable(),
   message: z.string().nullable(),
-  finalInvoiceFrom: z.string().nullable().default(null),
-  unpaidInvoices: z
-    .array(
-      z.object({
-        id: z.string(),
-        periodStart: z.string().nullish(),
-        status: z.string(),
-        hostedInvoiceUrl: z.string().nullable(),
-        isFinalCharge: z.boolean().default(false),
-      }),
-    )
-    .default([]),
-  finalCharge: z
-    .object({ amountCents: z.number(), months: z.array(finalChargeMonth).default([]) })
-    .nullable()
-    .default(null),
 });
 export type DeletionCheck = Omit<z.infer<typeof deletionCheck>, 'blocker'> & {
   blocker: DeletionBlocker | null;
 };
-/**
- * How to pay the final charge: `paymentSheet` (native Stripe sheet) when the API sends a
- * PaymentIntent, else `paymentUrl` (hosted Stripe page). Both null: nothing left to pay.
- */
-export type FinalChargeResult = DeletionCheck & {
-  paymentUrl: string | null;
-  paymentSheet: PaymentSheetParams | null;
-};
-
 const asCheck = (raw: unknown): DeletionCheck => deletionCheck.parse(raw) as DeletionCheck;
 
 export function useDeletionCheck(id: string) {
@@ -188,25 +114,6 @@ export function useDeletionCheck(id: string) {
     staleTime: 0,
     gcTime: 0,
     queryFn: async () => asCheck(await http.get(`/machines/${enc(id)}/deletion-check`)),
-  });
-}
-
-/** Raises (or re-finds) the final charge; safe to repeat, so every Pay press calls it again. */
-export function usePayFinalCharge(id: string) {
-  return useMutation({
-    mutationFn: async (): Promise<FinalChargeResult> => {
-      const raw = await http.post<Record<string, unknown>>(
-        `/machines/${enc(id)}/final-charge`,
-        {},
-        { retry: false },
-      );
-      const url = raw?.paymentUrl;
-      return {
-        ...asCheck(raw),
-        paymentUrl: typeof url === 'string' && url ? url : null,
-        paymentSheet: paymentSheetFrom(raw, 'final-charge'),
-      };
-    },
   });
 }
 

@@ -15,7 +15,7 @@ import { useOutbox } from '@/offline/outbox';
 const deleteError = (error: unknown) =>
   error instanceof ApiError && error.status === 503 ? error.message : errorMessage(error);
 
-/** Me → Delete account (also linked from the Payment required popup). */
+/** Me → Delete account. */
 export default function DeleteAccountRoute() {
   const { data: user } = useCurrentUser();
   const pendingChanges = useOutbox((s) => s.items.length);

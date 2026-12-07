@@ -42,7 +42,7 @@ export type MachineDetailProps = PanelProps & {
   /** Admins also see how many technicians work on the machine. */
   isAdmin?: boolean;
   technicians?: number;
-  /** Lifecycle and billing card, under the details (rendered by the route). */
+  /** Lifecycle card, under the details (rendered by the route). */
   lifecycle?: ReactNode;
   /** `history.create` on a machine that isn't sold. */
   canUploadDocuments?: boolean;

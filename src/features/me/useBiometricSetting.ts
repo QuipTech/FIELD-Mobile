@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { disableBiometricSignIn, enableBiometricSignIn, useBiometrics } from '@/auth/biometrics';
 import { sessionPassword } from '@/auth/sessionCredentials';
 import { toast } from '@/components';
+import { explainPermissionDenied, isBiometricPermissionError } from '@/lib/permissionPrompts';
 import type { BiometricSheetProps } from './BiometricSheet';
 import type { MeSectionsProps } from './MeSections';
 
@@ -28,8 +29,9 @@ export function useBiometricSetting(email: string | undefined): {
       const outcome = await enableBiometricSignIn(email, password);
       setSettingUp(outcome === 'needsPassword');
       if (outcome === 'on') toast.success(`${label} sign-in is on.`);
-    } catch {
-      toast.error(`Couldn’t turn on ${label}. Please try again.`);
+    } catch (error) {
+      if (isBiometricPermissionError(error)) explainPermissionDenied('biometrics');
+      else toast.error(`Couldn’t turn on ${label}. Please try again.`);
     }
   };
   const onToggle = async (on: boolean) => {

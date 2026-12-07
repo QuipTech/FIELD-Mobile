@@ -112,7 +112,6 @@ describe('signed-in screens', () => {
     ['/offline-sync', 'Saved documents'],
     ['/machine/HT-2201/compare', 'Main pump'],
     ['/cases', "Brake pressure alarm won't clear"],
-    ['/billing', '142 / 500 queries'],
     ['/delete-account', 'Type DELETE to confirm'],
     ['/new-case', 'Raise case'],
     ['/ai-history', 'Show me the drill rod change procedure'],

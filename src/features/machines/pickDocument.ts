@@ -1,6 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 
+import { explainPermissionDenied } from '@/lib/permissionPrompts';
 import { ALLOWED_TYPES, type PickedFile } from './documentsApi';
 
 export type DocumentSource = 'files' | 'camera' | 'photos';
@@ -27,11 +28,8 @@ async function fromImages(source: 'camera' | 'photos'): Promise<PickedFile | nul
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!permission.granted) {
-    throw new Error(
-      source === 'camera'
-        ? 'Camera access is off. Turn it on in Settings to take a photo.'
-        : 'Photo access is off. Turn it on in Settings to choose a photo.',
-    );
+    explainPermissionDenied(source === 'camera' ? 'camera' : 'photos');
+    return null;
   }
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8 };
   const result =

@@ -8,19 +8,19 @@ import { initials, useCurrentUser } from '@/auth/useCurrentUser';
 import { useRole } from '@/auth/useRole';
 import { OptionSheet, toast } from '@/components';
 import { errorMessage } from '@/lib/http';
+import { explainPermissionDenied } from '@/lib/permissionPrompts';
 import { resetPortalGuide } from '@/features/home/guideStorage';
-import { usePersonalBilling } from '@/features/billing/personalApi';
 import { useTeamSummary, useUpdateProfile } from '@/features/me/api';
 import { BiometricSheet } from '@/features/me/BiometricSheet';
 import { useBiometricSetting } from '@/features/me/useBiometricSetting';
 import { LANGUAGE_CODES, languageName, useMeData } from '@/features/me/useMeData';
 import { useNotificationPrefs, useSaveNotificationPrefs } from '@/features/notifications/api';
+import { notificationsBlocked } from '@/features/notifications/push';
 import { Me } from '@/features/me/Me';
 import type { MeDestination } from '@/features/me/MeSections';
 
 const ROUTES = {
   editProfile: '/edit-profile',
-  billing: '/billing',
   team: '/team',
   aiHistory: '/ai-history',
   downloads: '/offline-sync',
@@ -33,8 +33,7 @@ const ROUTES = {
 export default function MeRoute() {
   const { data: user } = useCurrentUser();
   const { data } = useMeData();
-  const { isAdmin, canManageBilling, capabilities } = useRole();
-  const personalBilling = usePersonalBilling();
+  const { isAdmin, capabilities } = useRole();
   const team = useTeamSummary(capabilities.isOrganisationAdmin);
   const [pickingLanguage, setPickingLanguage] = useState(false);
   const biometric = useBiometricSetting(user?.email);
@@ -43,6 +42,11 @@ export default function MeRoute() {
   const prefs = useNotificationPrefs();
   const savePrefs = useSaveNotificationPrefs();
   const togglePush = (on: boolean) => {
+    // Turning alerts on while the system has them off: explain and point to Settings.
+    if (on)
+      void notificationsBlocked().then(
+        (blocked) => blocked && explainPermissionDenied('notifications'),
+      );
     const current = prefs.data ?? { pushEnabled: true, emailEnabled: true, mutedKinds: [] };
     savePrefs.mutate(
       { ...current, pushEnabled: on },
@@ -71,7 +75,6 @@ export default function MeRoute() {
         data={data}
         isAdmin={isAdmin}
         team={capabilities.isOrganisationAdmin ? team.data : undefined}
-        showBilling={canManageBilling || !!personalBilling.data?.userSubscriptionRequired}
         version={Constants.expoConfig?.version ?? ''}
         notificationsOn={prefs.data?.pushEnabled ?? true}
         onToggleNotifications={togglePush}

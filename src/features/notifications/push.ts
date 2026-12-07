@@ -34,6 +34,13 @@ async function ensurePermission(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
+/** True when the system won't show the notification prompt (refused or restricted). */
+export async function notificationsBlocked(): Promise<boolean> {
+  if (Platform.OS === 'web') return false;
+  const current = await Notifications.getPermissionsAsync();
+  return !current.granted && !current.canAskAgain;
+}
+
 /**
  * Token registered (or being registered) in this app session. Fetching the token also fires
  * the token listener, so both paths ask for the same token on every launch.

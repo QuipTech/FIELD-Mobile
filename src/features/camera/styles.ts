@@ -36,6 +36,7 @@ export const styles = StyleSheet.create({
   },
   centerText: { textAlign: 'center' },
   centerTitle: { fontFamily: fontFamily.medium, fontSize: 16, textAlign: 'center' },
+  secondaryAction: { marginTop: spacing.xs, minHeight: 44, justifyContent: 'center' },
   permissionButton: { marginTop: spacing.sm, minHeight: 44, paddingHorizontal: spacing.lg },
   hint: {
     position: 'absolute',

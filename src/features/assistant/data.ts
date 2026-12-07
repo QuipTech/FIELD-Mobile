@@ -39,8 +39,6 @@ export type AiUsage = {
   scope: 'mine' | 'org';
   /** ISO date the allowance resets. */
   resetsOn: string;
-  /** Cost per query over the allowance, e.g. "$0.04". Admins only. */
-  overage?: string;
 };
 
 /** Org-wide usage for admins, the user's own for everyone else. */

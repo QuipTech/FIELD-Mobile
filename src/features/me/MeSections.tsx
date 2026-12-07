@@ -21,7 +21,6 @@ import { styles } from './styles';
 
 export type MeDestination =
   | 'editProfile'
-  | 'billing'
   | 'team'
   | 'cases'
   | 'downloads'
@@ -34,15 +33,10 @@ export type MeDestination =
 
 export type MeSectionsProps = {
   data: MeData;
-  /** Admins manage the team and billing; technicians only see their plan and usage. */
+  /** Admins manage the team. */
   isAdmin: boolean;
   /** Admin only. */
   team?: TeamSummary;
-  /**
-   * Billing is for `billing.manage` users, or everyone while a personal subscription is required
-   * (`/me/billing` → `userSubscriptionRequired`).
-   */
-  showBilling: boolean;
   notificationsOn: boolean;
   onToggleNotifications: (on: boolean) => void;
   /** Face ID / fingerprint sign-in; omitted when the device has no enrolled biometrics. */
@@ -57,7 +51,6 @@ export function MeSections({
   data,
   isAdmin,
   team,
-  showBilling,
   notificationsOn,
   onToggleNotifications,
   biometric,
@@ -68,7 +61,7 @@ export function MeSections({
 
   return (
     <>
-      <AccountSection {...{ data, isAdmin, team, showBilling, onNavigate }} />
+      <AccountSection {...{ data, isAdmin, team, onNavigate }} />
 
       {biometric && (
         <>

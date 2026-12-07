@@ -11,8 +11,6 @@ import { useAddMachine } from './edit';
 export const MAX_HOURS = 1_000_000;
 const DUPLICATE_SERIAL =
   'A machine with this serial number is already registered in your organisation.';
-/** Same code as billing/planErrors (not imported: that module pulls in the auth stack). */
-const FEATURE_NOT_IN_PLAN = 'feature_not_in_plan';
 const SAVE_FAILED = "Couldn't add the machine. Please try again.";
 
 /**
@@ -52,8 +50,6 @@ export function useAddMachineForm() {
 
   const onError = (e: unknown) => {
     if (e instanceof ApiError && e.status === 409) return setSerialError(DUPLICATE_SERIAL);
-    // The plan prompt (startPlanErrorPrompts) already shows the server's message.
-    if (e instanceof ApiError && e.code === FEATURE_NOT_IN_PLAN) return;
     toast.show(
       (e instanceof ApiError && e.status === 400 && e.message) || errorMessage(e) || SAVE_FAILED,
     );

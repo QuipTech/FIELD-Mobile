@@ -24,9 +24,6 @@ export const CAPABILITY_PERMISSION: Record<keyof Capabilities, string> = {
   canManageMachines: 'machine.manage',
 };
 
-/** Organisation billing (plan, invoices, Stripe portal): Owner and Organisation Admin. */
-export const BILLING_PERMISSION = 'billing.manage';
-
 export function capabilitiesFrom(
   permissions: readonly string[],
   given?: Partial<Capabilities> | null,

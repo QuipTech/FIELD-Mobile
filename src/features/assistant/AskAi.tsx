@@ -130,14 +130,11 @@ export function AskAi({
   );
 }
 
-/** AI1 allowance: your own queries, or the whole org's for admins. Overage never blocks. */
+/** AI1 allowance: your own queries, or the whole org's for admins. */
 function UsageMeter({ usage }: { usage: AiUsage }) {
   const count = formatUsage(usage.used, usage.limit);
   const label = usage.scope === 'org' ? `Org: ${count} queries` : `${count} queries this month`;
-  const caption =
-    usage.scope === 'org' && usage.overage
-      ? `Overage ${usage.overage} each · resets ${formatShortDate(usage.resetsOn)}`
-      : `Resets ${formatShortDate(usage.resetsOn)}`;
+  const caption = `Resets ${formatShortDate(usage.resetsOn)}`;
   return (
     <View style={styles.usage}>
       <Meter

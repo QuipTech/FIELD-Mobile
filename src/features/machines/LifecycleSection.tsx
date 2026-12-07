@@ -5,7 +5,7 @@ import { useLifecycle } from './lifecycleApi';
 import { LifecycleCard } from './LifecycleCard';
 import { useLifecycleActions } from './LifecycleSheets';
 
-/** Lifecycle and billing card on machine detail, with its confirmation sheets. */
+/** Lifecycle card on machine detail, with its confirmation sheets. */
 export function LifecycleSection({ machineId }: { machineId: string }) {
   const { can } = useRole();
   const lifecycle = useLifecycle(machineId);

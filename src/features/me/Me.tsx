@@ -6,8 +6,7 @@ import { Text } from '@/components/Text/Text';
 import { useTabBarSpace } from '@/features/navigation/tabBarSpace';
 import { spacing } from '@/theme';
 import { MeSections, type MeSectionsProps } from './MeSections';
-import { PlanCard, ProfileSummary } from './ProfileCards';
-import { isComplimentary } from './data';
+import { ProfileSummary } from './ProfileCards';
 import { styles } from './styles';
 
 export type MeProps = MeSectionsProps & {
@@ -38,7 +37,6 @@ export function Me({ name, email, initials, avatarUrl, version, ...sections }: M
           isAdmin={isAdmin}
           site={data.site}
         />
-        {data.plan && !isComplimentary(data.plan) && <PlanCard plan={data.plan} />}
 
         <MeSections {...sections} />
 

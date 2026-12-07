@@ -21,6 +21,7 @@ import {
 } from '@/auth/flows';
 import { runAuth } from '@/auth/runAuth';
 import { toast } from '@/components';
+import { explainPermissionDenied, isBiometricPermissionError } from '@/lib/permissionPrompts';
 import { SignIn } from '@/features/auth/SignIn';
 
 /** The button always shows; on a phone without enrolled biometrics it names the usual kind. */
@@ -64,7 +65,7 @@ async function offerBiometricSignIn(email: string, password?: string) {
     [
       { text: 'Not now', style: 'cancel' },
       {
-        text: 'Turn on',
+        text: 'Continue',
         onPress: () =>
           enableBiometricSignIn(email, password)
             .then((outcome) => {
@@ -73,7 +74,11 @@ async function offerBiometricSignIn(email: string, password?: string) {
                 toast.show(`${support.label} sign-in isn’t available for this account yet.`);
               }
             })
-            .catch(() => toast.error(`Couldn’t turn on ${support.label}. Try again in Settings.`)),
+            .catch((error: unknown) =>
+              isBiometricPermissionError(error)
+                ? explainPermissionDenied('biometrics')
+                : toast.error(`Couldn’t turn on ${support.label}. Try again in Settings.`),
+            ),
       },
     ],
   );

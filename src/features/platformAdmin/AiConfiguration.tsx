@@ -6,12 +6,6 @@ import { useAiPlatform, useAiPrompts, useAiUsage, type AiUsage, type PromptVersi
 import { Loaded, PlatformAdminScreen, RowCard, SectionTitle } from './shared';
 
 const count = (n: number) => n.toLocaleString('en-AU');
-const money = (n: number) =>
-  n === 0
-    ? '$0'
-    : n < 0.00001
-      ? '< $0.00001'
-      : `$${n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 5 })}`;
 
 function Kpi({ label, value, caption }: { label: string; value: string; caption: string }) {
   return (
@@ -44,11 +38,6 @@ function Usage({ usage }: { usage: AiUsage }) {
         label="Active users"
         value={count(usage.activeUsers)}
         caption={`of ${count(usage.totalUsers)} on the platform`}
-      />
-      <Kpi
-        label="Avg. cost / query"
-        value={money(usage.avgCostPerQuery)}
-        caption={`${money(usage.totalCost)} total`}
       />
       <Kpi
         label="Flagged for review"

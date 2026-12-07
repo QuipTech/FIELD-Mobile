@@ -4,10 +4,11 @@ import {
   type ExpoSpeechRecognitionErrorCode,
 } from 'expo-speech-recognition';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import { toast } from '@/components/Toast/store';
 import { haptics } from '@/lib/haptics';
+import { explainPermissionDenied } from '@/lib/permissionPrompts';
 import { stopSpeaking } from './speaker';
 import { recognitionLocale } from './voiceLocale';
 
@@ -27,16 +28,7 @@ const ERRORS: Partial<Record<ExpoSpeechRecognitionErrorCode, string>> = {
       : 'Install or enable Google voice typing to ask by voice.',
 };
 
-function askForSettings() {
-  Alert.alert(
-    'Allow voice questions',
-    'FIELD needs the microphone and speech recognition to type what you say.',
-    [
-      { text: 'Not now', style: 'cancel' },
-      { text: 'Open Settings', onPress: () => Linking.openSettings() },
-    ],
-  );
-}
+const askForSettings = () => explainPermissionDenied('microphone');
 
 /**
  * Voice-to-text for a text box. What's said is appended to the text already there and shown
