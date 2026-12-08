@@ -23,6 +23,7 @@ const IOS_BASE_ID = 'com.quiptech.field';
 // Xcode archives take the build number from here; raise it for every App Store Connect upload.
 // (EAS builds use their own remote counter, see eas.json.)
 const IOS_BUILD_NUMBER = '8';
+const IOS_VERSION = '1.0'; // shown in App Store Connect as "1.0 (8)"
 // Bare workflow (android/ exists) disallows runtimeVersion policies; keep this equal to the app version.
 const APP_VERSION = '1.0.0';
 const FACE_ID_PERMISSION = 'Allow $(PRODUCT_NAME) to use Face ID to sign you in.';
@@ -114,6 +115,7 @@ module.exports = ({ config }) => {
     ios: {
       supportsTablet: true,
       bundleIdentifier: IOS_BASE_ID,
+      version: IOS_VERSION,
       buildNumber: IOS_BUILD_NUMBER,
       // Signing team, so regenerating ios/ (expo prebuild --clean) keeps it.
       appleTeamId: '24HQJNY8VT',

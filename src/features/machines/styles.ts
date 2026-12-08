@@ -74,14 +74,8 @@ export const styles = StyleSheet.create({
   footnote: { textAlign: 'center', marginTop: spacing.xs },
 
   // M4 hero and specs
-  hero: {
-    height: 150,
-    borderRadius: 12,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
+  hero: { alignItems: 'center', gap: 4 },
+  heroLogo: { alignSelf: 'stretch', height: 150, marginBottom: 4 },
   heroImage: { height: 170, borderRadius: 12, backgroundColor: colors.fill },
   assigned: { marginTop: -spacing.xxs },
   heroTitle: { fontFamily: fontFamily.medium, fontSize: 17, lineHeight: 22 },

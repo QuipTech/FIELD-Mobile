@@ -2,26 +2,25 @@ import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import { colors } from '@/theme';
-import { LIFECYCLE, type MachineLifecycle, type MachineStatus } from './data';
-import { MachineIcon } from './MachineParts';
+import { LIFECYCLE, type MachineLifecycle } from './data';
+import { LogoPlaceholder } from './LogoPlaceholder';
 
 /**
- * The machine's cover photo (truck tile if it has none, or the signed URL has expired), with a
+ * The machine's cover photo (our logo if it has none, or the signed URL has expired), with a
  * lifecycle dot on the corner: green when active, amber before activation, grey when archived.
  */
 export function MachineThumb({
   photoUrl,
-  status,
   lifecycle,
   size = 56,
 }: {
   photoUrl?: string;
-  status: MachineStatus;
   lifecycle?: MachineLifecycle;
   size?: number;
 }) {
   const [failed, setFailed] = useState(false);
   const showPhoto = !!photoUrl && !failed;
+  const dimmed = (lifecycle === 'archived' || lifecycle === 'sold') && styles.dimmed;
   const dot = lifecycle ? LIFECYCLE[lifecycle].dot : undefined;
   return (
     <View
@@ -31,17 +30,14 @@ export function MachineThumb({
     >
       {showPhoto ? (
         <Image
+          testID="machine-photo"
           source={{ uri: photoUrl }}
-          style={[
-            styles.photo,
-            { width: size, height: size },
-            (lifecycle === 'archived' || lifecycle === 'sold') && styles.dimmed,
-          ]}
+          style={[styles.photo, { width: size, height: size }, dimmed]}
           resizeMode="cover"
           onError={() => setFailed(true)}
         />
       ) : (
-        <MachineIcon status={status} size={size} />
+        <LogoPlaceholder width={size - 8} style={[{ width: size, height: size }, dimmed]} />
       )}
       {dot && <View style={[styles.dot, { backgroundColor: dot }]} />}
     </View>

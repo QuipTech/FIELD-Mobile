@@ -1,41 +1,30 @@
-import { Truck } from 'lucide-react-native';
-import { Image, StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useState } from 'react';
+import { Image, View } from 'react-native';
 
 import { Text } from '@/components/Text/Text';
-import { colors } from '@/theme';
 import type { Machine } from './data';
+import { LogoPlaceholder } from './LogoPlaceholder';
 import { styles } from './styles';
 
-/** Machine photo, or a violet placeholder until the asset register has one. */
+/** Machine photo, or our logo if there is none (or its signed URL has expired). */
 export function MachineHero({ machine }: { machine: Machine }) {
-  if (machine.photoUrl) {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  if (machine.photoUrl && machine.photoUrl !== failedUrl) {
     return (
       <Image
         source={{ uri: machine.photoUrl }}
         style={styles.heroImage}
         resizeMode="cover"
         accessibilityLabel={`Photo of ${machine.label}`}
+        onError={() => setFailedUrl(machine.photoUrl)}
       />
     );
   }
   return (
-    <View style={styles.hero} accessibilityElementsHidden importantForAccessibility="no">
-      <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
-        <Defs>
-          <LinearGradient id="machineHero" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={colors.brand} />
-            <Stop offset="0.6" stopColor={colors.brandDeep} />
-            <Stop offset="1" stopColor={colors.brandNight} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100" height="100" fill="url(#machineHero)" />
-      </Svg>
-      <Truck size={44} color={colors.onBrandMuted} strokeWidth={1.5} />
-      <Text color="onAccent" style={styles.heroTitle}>
-        {machine.model}
-      </Text>
-      <Text variant="caption" color="onBrandMuted">
+    <View style={styles.hero}>
+      <LogoPlaceholder width={190} style={styles.heroLogo} />
+      <Text style={styles.heroTitle}>{machine.model}</Text>
+      <Text variant="caption" color="inkMuted">
         No photo yet
       </Text>
     </View>

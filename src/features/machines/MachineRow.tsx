@@ -40,7 +40,7 @@ export function MachineRow({
         .join('. ')}
     >
       <View style={styles.row}>
-        <MachineThumb photoUrl={m.photoUrl} status={m.status} lifecycle={m.lifecycle} />
+        <MachineThumb photoUrl={m.photoUrl} lifecycle={m.lifecycle} />
         <View style={styles.rowText}>
           <Text style={styles.rowTitle}>{m.label}</Text>
           <Text variant="caption" color="inkMuted" numberOfLines={1}>
