@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -42,7 +41,8 @@ export function ModalSheet({ visible, title, onClose, busy, children, footer }: 
         accessibilityLabel="Close"
       />
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        // Android is edge-to-edge, so the window no longer resizes for the keyboard: pad on both.
+        behavior="padding"
         style={styles.avoid}
         pointerEvents="box-none"
       >

@@ -28,6 +28,8 @@ type AccessState = {
   profile: MeProfile | null;
   /** Machine groups shared with the user; empty until `/auth/me` returns. */
   accessibleGroups: AccessibleGroup[];
+  /** From `GET /auth/me`; false until it has been fetched. */
+  machineControlEnabled: boolean;
   loaded: boolean;
 };
 
@@ -37,6 +39,7 @@ const EMPTY: Omit<AccessState, 'loaded'> = {
   capabilities: capabilitiesFrom([]),
   profile: null,
   accessibleGroups: [],
+  machineControlEnabled: false,
 };
 
 export const useAccess = create<AccessState>(() => ({ ...EMPTY, loaded: false }));
@@ -49,6 +52,7 @@ function setAccess(user: Pick<ApiUser, 'roles' | 'permissions'>, me?: Me) {
     capabilities: me?.capabilities ?? capabilitiesFrom(permissions),
     profile: me?.profile ?? s.profile,
     accessibleGroups: me?.accessibleGroups ?? s.accessibleGroups,
+    machineControlEnabled: me?.machineControlEnabled ?? s.machineControlEnabled,
     loaded: true,
   }));
 }

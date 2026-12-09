@@ -6,8 +6,10 @@ import { useRole } from '@/auth/useRole';
 import { usePullRefresh } from '@/lib/usePullRefresh';
 import { IconButton, Pill } from '@/components';
 import { useCases } from '@/features/cases/api';
+import { MachineControlSection } from '@/features/machineControl/MachineControlSection';
+import { useMachineControl } from '@/features/machineControl/useMachineControl';
 import { MACHINE_STATUS } from '@/features/machines/data';
-import { MachineDetail } from '@/features/machines/MachineDetail';
+import { MachineDetail, type MachineTab } from '@/features/machines/MachineDetail';
 import { LifecycleSection } from '@/features/machines/LifecycleSection';
 import { useMachine } from '@/features/machines/api';
 import { MachineGate } from '@/features/machines/MachineGate';
@@ -24,12 +26,13 @@ const SECTIONS = {
 const openEdit = (id: string) => router.push({ pathname: '/machine/[id]/edit', params: { id } });
 
 export default function MachineRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tab } = useLocalSearchParams<{ id: string; tab?: MachineTab }>();
   const records = useMachineRecords(id);
   const { data: cases = [] } = useCases();
   const { capabilities, can } = useRole();
   const pull = usePullRefresh(['machines', id]);
   const canManage = capabilities.canManageMachines;
+  const may = useMachineControl();
   const manualActions = useManualActions(id);
   const openManuals = useOpenManuals(useMachine(id).data);
 
@@ -58,12 +61,14 @@ export default function MachineRoute() {
             />
             <MachineDetail
               machine={machine}
+              initialTab={tab}
               records={records}
               isAdmin={canManage}
               technicians={machine.technicianCount}
               lifecycle={<LifecycleSection machineId={machine.id} />}
+              tabletTools={<MachineControlSection machineId={machine.id} label={machine.label} />}
               canUploadDocuments={can('history.create') && machine.lifecycle !== 'sold'}
-              canManage={can('machine.manage')}
+              canManage={may.manageDevices}
               {...pull}
               cases={cases.filter((c) => c.machine?.id === machine.id)}
               onAskAi={() =>

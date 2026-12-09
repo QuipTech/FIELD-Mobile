@@ -16,6 +16,7 @@ import { queryClient } from '@/lib/queryClient';
 import { useOutbox } from '@/offline/outbox';
 import { skipHostedUiSignOut } from './hostedUiSignOut';
 import { endApiSession, syncApiSession, type CompanyProfile } from './apiSession';
+import { runBeforeSignOut } from './signOutTasks';
 import { isAuthError } from './errors';
 import { useSession } from './session';
 
@@ -161,6 +162,7 @@ export const completePasswordReset = (email: string, code: string, newPassword: 
   confirmResetPassword({ username: email, confirmationCode: code, newPassword });
 
 export async function signOutUser() {
+  await runBeforeSignOut(); // e.g. ends a remote session while the token still works
   await unregisterPushDevice(); // needs the API session, so before /auth/logout
   await endApiSession();
   await skipHostedUiSignOut(); // no browser on sign-out (see hostedUiSignOut.ts)

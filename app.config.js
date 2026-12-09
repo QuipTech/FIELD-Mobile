@@ -2,6 +2,7 @@
 const fs = require('fs');
 
 const { ENVIRONMENTS } = require('./app.environments');
+const { PERMISSION_PLUGINS, blockedPermissions } = require('./app.permissions');
 
 /** @typedef {import('./app.environments').AppEnv} AppEnv */
 
@@ -25,47 +26,7 @@ const IOS_BASE_ID = 'com.quiptech.field';
 const IOS_BUILD_NUMBER = '8';
 const IOS_VERSION = '1.0'; // shown in App Store Connect as "1.0 (8)"
 // Bare workflow (android/ exists) disallows runtimeVersion policies; keep this equal to the app version.
-const APP_VERSION = '1.0.0';
-const FACE_ID_PERMISSION = 'Allow $(PRODUCT_NAME) to use Face ID to sign you in.';
-const MICROPHONE_PERMISSION =
-  'Allow $(PRODUCT_NAME) to use the microphone so you can ask AI by voice.';
-
-/** Native permissions and their prompts (the same in every environment). */
-const PERMISSION_PLUGINS = [
-  // Both set NSFaceIDUsageDescription; keep the wording identical.
-  ['expo-secure-store', { faceIDPermission: FACE_ID_PERMISSION }],
-  ['expo-local-authentication', { faceIDPermission: FACE_ID_PERMISSION }],
-  'expo-font',
-  [
-    'expo-camera',
-    {
-      cameraPermission:
-        'Allow $(PRODUCT_NAME) to use the camera to scan asset tags and photograph machines.',
-      // Photos only; no video recording. (Voice questions add the microphone themselves.)
-      recordAudioAndroid: false,
-    },
-  ],
-  [
-    'expo-image-picker',
-    {
-      photosPermission:
-        'Allow $(PRODUCT_NAME) to attach photos to your Ask AI questions and set your profile photo.',
-      cameraPermission:
-        'Allow $(PRODUCT_NAME) to use the camera to scan asset tags and photograph machines.',
-      // Not `false`: that blocks RECORD_AUDIO on Android, which voice questions need.
-      microphonePermission: MICROPHONE_PERMISSION,
-    },
-  ],
-  [
-    'expo-speech-recognition',
-    {
-      microphonePermission: MICROPHONE_PERMISSION,
-      speechRecognitionPermission:
-        'Allow $(PRODUCT_NAME) to turn your speech into text for Ask AI questions.',
-    },
-  ],
-];
-
+const APP_VERSION = '1.1.0'; // 1.1.0 added WebRTC: older builds must not get this JS over the air
 /**
  * Firebase config for Android push (FCM). Not committed: EAS builds get it from the
  * GOOGLE_SERVICES_JSON file env var; local builds read ./google-services.json when present.
@@ -81,6 +42,20 @@ function resolveEnv() {
   const value = process.env.APP_ENV;
   return value === 'staging' || value === 'production' ? value : 'development';
 }
+
+/**
+ * Android App Links. Needs /.well-known/assetlinks.json on the portal with this build's signing
+ * fingerprint.
+ * @param {string} host
+ */
+const appLinks = (host) => [
+  {
+    action: 'VIEW',
+    autoVerify: true,
+    data: [{ scheme: 'https', host, pathPrefix: '/knowledge' }],
+    category: ['BROWSABLE', 'DEFAULT'],
+  },
+];
 
 /**
  * Android package / app name suffix per environment, so all three can sit on one device. The
@@ -107,7 +82,8 @@ module.exports = ({ config }) => {
     owner: 'uneebmalik99',
     scheme: SCHEME,
     version: APP_VERSION,
-    orientation: 'portrait',
+    // Screens are locked to portrait in app/_layout.tsx; only the remote session is landscape.
+    orientation: 'default',
     icon: './assets/icon.png',
     // Light only until every screen uses the themed colours: most still draw light backgrounds,
     // so following a dark phone turned their text light-on-light. Set back to 'automatic' then.
@@ -133,16 +109,9 @@ module.exports = ({ config }) => {
         monochromeImage: './assets/android-icon-monochrome.png',
       },
       predictiveBackGestureEnabled: false,
+      blockedPermissions: blockedPermissions(appEnv),
       googleServicesFile: googleServicesFile(),
-      // Needs /.well-known/assetlinks.json on the portal with this build's signing fingerprint.
-      intentFilters: [
-        {
-          action: 'VIEW',
-          autoVerify: true,
-          data: [{ scheme: 'https', host: webHost, pathPrefix: '/knowledge' }],
-          category: ['BROWSABLE', 'DEFAULT'],
-        },
-      ],
+      intentFilters: appLinks(webHost),
     },
     plugins: [
       'expo-router',

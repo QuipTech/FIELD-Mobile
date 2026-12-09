@@ -40,9 +40,9 @@ const PRODUCTION = {
 
 /** @type {Record<AppEnv, EnvConfig>} */
 const ENVIRONMENTS = {
-  // TEMP: Xcode builds don't set APP_ENV, so they resolve to 'development'. Pointed at production
-  // for the TestFlight / App Review build. Set back to STAGING before committing.
-  development: PRODUCTION,
+  // Builds with no APP_ENV resolve here, including Xcode archives: set APP_ENV=production when
+  // archiving for TestFlight / the App Store.
+  development: STAGING,
   staging: STAGING,
   production: PRODUCTION,
 };

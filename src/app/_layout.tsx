@@ -33,6 +33,7 @@ const DETAIL_SCREENS = {
   team: 'Team & roles',
   'delete-account': 'Delete account',
   'team-invite': 'Invite',
+  'machine-control/devices': 'Devices',
   'notifications/index': 'Notifications',
   // Platform admin (QuipTech staff).
   'admin/users': 'Users',
@@ -69,6 +70,12 @@ const CAMERA_SCREEN = {
   animation: 'slide_from_bottom',
 } as const;
 const BARE = { headerShown: false } as const;
+/** Landscape, and no swipe-back: swipes belong to the tablet's screen. */
+const REMOTE_SCREEN = {
+  headerShown: false,
+  orientation: 'landscape',
+  gestureEnabled: false,
+} as const;
 const FADE = { headerShown: false, animation: 'fade' } as const;
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -124,7 +131,7 @@ function RootStack() {
   return (
     <>
       {ready && (
-        <Stack screenOptions={nav.stack}>
+        <Stack screenOptions={{ ...nav.stack, orientation: 'portrait_up' }}>
           <Stack.Protected guard={status === 'signedIn'}>
             <Stack.Screen name="(tabs)" options={BARE} />
             {Object.entries(DETAIL_SCREENS).map(([name, title]) => (
@@ -134,6 +141,7 @@ function RootStack() {
             <Stack.Screen name="capture" options={CAMERA_SCREEN} />
             <Stack.Screen name="capture-photo" options={CAMERA_SCREEN} />
             <Stack.Screen name="knowledge/search" options={FADE} />
+            <Stack.Screen name="remote/[id]" options={REMOTE_SCREEN} />
           </Stack.Protected>
           <Stack.Protected guard={status === 'profileRequired'}>
             <Stack.Screen name="complete-profile" options={BARE} />

@@ -80,6 +80,7 @@ const meUser = z
       })
       .nullish(),
     tenant: z.object({ id: z.string(), name: z.string(), slug: z.string().nullish() }).nullish(),
+    machineControlEnabled: z.boolean().nullish().catch(null),
     accessibleGroups: z
       .array(
         z
@@ -118,6 +119,8 @@ export type Me = {
   capabilities: Capabilities;
   profile: MeProfile | null;
   accessibleGroups: AccessibleGroup[];
+  /** Remote session and tablet files are switched on for this account. */
+  machineControlEnabled: boolean;
 };
 
 export function toMe(raw: unknown): Me {
@@ -125,6 +128,7 @@ export function toMe(raw: unknown): Me {
   return {
     roles: u.roles,
     permissions: u.permissions,
+    machineControlEnabled: u.machineControlEnabled === true,
     capabilities: capabilitiesFrom(u.permissions, u.capabilities),
     accessibleGroups: (u.accessibleGroups ?? []).map((g) => ({
       id: g.id,

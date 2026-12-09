@@ -35,6 +35,8 @@ export type MachineDocumentFile = z.infer<typeof machineDocumentFile>;
 const machineDocument = machineDocumentFile.extend({
   uploadedByName: z.string().nullable().default(null),
   canDelete: z.boolean().default(false),
+  /** Sent up by the machine's tablet. */
+  fromTablet: z.boolean().default(false),
 });
 export type MachineDocument = z.infer<typeof machineDocument>;
 

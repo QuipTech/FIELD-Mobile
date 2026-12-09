@@ -44,6 +44,9 @@ export type MachineDetailProps = PanelProps & {
   technicians?: number;
   /** Lifecycle card, under the details (rendered by the route). */
   lifecycle?: ReactNode;
+  /** Remote session and tablet files, under the Machine app tab (rendered by the route). */
+  tabletTools?: ReactNode;
+  initialTab?: MachineTab;
   /** `history.create` on a machine that isn't sold. */
   canUploadDocuments?: boolean;
   /** `machine.manage`: pair / disconnect the tablet. */
@@ -60,13 +63,15 @@ export function MachineDetail({
   isAdmin,
   technicians,
   lifecycle,
+  tabletTools,
+  initialTab = 'components',
   canUploadDocuments = false,
   canManage = false,
   onRefresh,
   refreshing,
   ...panel
 }: MachineDetailProps) {
-  const [tab, setTab] = useState<MachineTab>('components');
+  const [tab, setTab] = useState<MachineTab>(initialTab);
   const tabs = TABS.map((t) => (t.value === 'cases' ? { ...t, count: panel.cases.length } : t));
 
   return (
@@ -107,7 +112,12 @@ export function MachineDetail({
       {tab === 'documents' && (
         <DocumentsPanel machineId={machine.id} canUpload={canUploadDocuments} />
       )}
-      {tab === 'app' && <MachineAppPanel machineId={machine.id} canManage={canManage} />}
+      {tab === 'app' && (
+        <>
+          <MachineAppPanel machineId={machine.id} canManage={canManage} />
+          {tabletTools}
+        </>
+      )}
       {tab === 'configuration' && <ConfigurationPanel {...panel} />}
       {tab === 'manuals' && <ManualsPanel {...panel} />}
       {tab === 'cases' && <CasesPanel {...panel} />}

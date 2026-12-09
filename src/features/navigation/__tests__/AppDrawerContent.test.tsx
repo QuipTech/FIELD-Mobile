@@ -20,6 +20,10 @@ let mockPlatformAdmin = false;
 jest.mock('@/auth/useRole', () => ({
   useRole: () => ({ capabilities: { isPlatformAdmin: mockPlatformAdmin } }),
 }));
+let mockMachineControl = false;
+jest.mock('@/features/machineControl/useMachineControl', () => ({
+  useMachineControl: () => ({ remote: mockMachineControl, viewFiles: mockMachineControl }),
+}));
 jest.mock('@/auth/confirmSignOut', () => ({ confirmSignOut: jest.fn() }));
 jest.mock('@/features/support/links', () => ({ rateApp: jest.fn() }));
 
@@ -108,4 +112,14 @@ describe('Administration', () => {
     await fireEvent.press(screen.getByRole('button', { name: label }));
     expect(router.navigate).toHaveBeenCalledWith(path);
   });
+});
+
+it('shows Machine Control → Devices only when the account has it', async () => {
+  await setup();
+  expect(screen.queryByRole('button', { name: 'Devices' })).toBeNull();
+  mockMachineControl = true;
+  await setup();
+  await fireEvent.press(screen.getByRole('button', { name: 'Devices' }));
+  expect(router.navigate).toHaveBeenCalledWith('/machine-control/devices');
+  mockMachineControl = false;
 });

@@ -28,6 +28,7 @@ import { Text } from '@/components/Text/Text';
 import { rateApp } from '@/features/support/links';
 import { DrawerHero, DrawerRow, DrawerSection } from './DrawerParts';
 import { useDrawerStyles } from './drawerStyles';
+import { MachineControlMenu } from './MachineControlMenu';
 
 /** Secondary destinations, with the same navigation and sign-out behavior as the tabs. */
 /** Platform admin (`platform.manage`) screens, as in the web portal's Admin menu. */
@@ -74,6 +75,7 @@ export function AppDrawerContent(props: DrawerContentComponentProps) {
             onPress={go('/me')}
           />
         </DrawerSection>
+        <MachineControlMenu pathname={pathname} go={go} />
         {capabilities.isPlatformAdmin && (
           <DrawerSection title="Administration">
             {ADMIN_ITEMS.map((item) => (

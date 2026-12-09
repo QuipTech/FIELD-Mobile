@@ -71,3 +71,12 @@ jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   setBadgeCountAsync: jest.fn(async () => true),
 }));
+
+// WebRTC is native only; src/features/remote/__tests__ supply their own fakes.
+jest.mock('react-native-webrtc', () => ({
+  mediaDevices: { getUserMedia: jest.fn() },
+  RTCPeerConnection: jest.fn(),
+  RTCIceCandidate: jest.fn(),
+  RTCSessionDescription: jest.fn(),
+  RTCView: () => null,
+}));

@@ -105,3 +105,15 @@ describe('access', () => {
     expect(mockGet).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('machine control', () => {
+  it('is on only when /auth/me says so', async () => {
+    mockGet.mockResolvedValue({ permissions: ['mc.remote'], machineControlEnabled: true });
+    await refreshAccess();
+    expect(useAccess.getState().machineControlEnabled).toBe(true);
+    clearAccess();
+    mockGet.mockResolvedValue({ permissions: ['mc.remote'] });
+    await refreshAccess();
+    expect(useAccess.getState().machineControlEnabled).toBe(false);
+  });
+});

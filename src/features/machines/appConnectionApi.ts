@@ -16,9 +16,12 @@ const appConnection = z.object({
       platform: z.string().nullable().default(null),
       appVersion: z.string().nullable().default(null),
       pairedAt: z.string(),
+      /** null for a tablet paired with a code, which asks its operator. */
+      fieldId: z.string().nullish(),
     })
     .nullable()
     .default(null),
+  session: z.object({ tabletOnline: z.boolean() }).nullish().catch(null),
 });
 export type AppConnection = z.infer<typeof appConnection>;
 
@@ -56,6 +59,19 @@ export function useGeneratePairingCode(id: string) {
     onSuccess: (res) => {
       if (res.connected) void client.invalidateQueries({ queryKey: appKeys.one(id) });
     },
+  });
+}
+
+/**
+ * Add a tablet by the FIELD ID and password its machine app shows (Portal: Add tablet).
+ * POST /machines/{id}/app-connection/tablet { fieldId, password } → 204 (`mc.manage_devices`).
+ */
+export function useAddTablet(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { fieldId: string; password: string }) =>
+      http.post(`/machines/${enc(id)}/app-connection/tablet`, body, { retry: false }),
+    onSuccess: () => client.invalidateQueries({ queryKey: appKeys.one(id) }),
   });
 }
 

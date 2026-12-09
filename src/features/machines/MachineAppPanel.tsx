@@ -1,40 +1,28 @@
-import { useIsFocused } from 'expo-router';
 import { CheckCircle2, Tablet } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { Button } from '@/components/Button/Button';
 import { Card } from '@/components/Card/Card';
+import { Input } from '@/components/Input/Input';
+import { PasswordInput } from '@/components/Input/PasswordInput';
+import { ModalSheet } from '@/components/ModalSheet/ModalSheet';
 import { Skeleton } from '@/components/Skeleton/Skeleton';
 import { Text } from '@/components/Text/Text';
 import { toast } from '@/components/Toast/store';
 import { ErrorState } from '@/components/ErrorState/ErrorState';
 import { formatDateTime } from '@/lib/date';
-import { errorMessage } from '@/lib/http';
+import { ApiError, errorMessage } from '@/lib/http';
+import { formatFieldId, isFieldId, normaliseFieldId } from '@/features/remote/fieldId';
 import { colors, fontFamily } from '@/theme';
 import {
-  formatCountdown,
-  formatPairingCode,
+  useAddTablet,
   useAppConnection,
   useDisconnectApp,
-  useGeneratePairingCode,
   type AppConnection,
 } from './appConnectionApi';
 
-/** Re-renders every second for the countdown. */
-function useNow(active: boolean) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [active]);
-  return now;
-}
-
-type Code = { code: string; expiresAt: number };
-
-/** Machine app tab: the paired tablet, or a pairing code for a new one (`machine.manage`). */
+/** Machine app tab: the paired tablet, or a form to add one by FIELD ID and password (`machine.manage`). */
 export function MachineAppPanel({
   machineId,
   canManage,
@@ -42,23 +30,14 @@ export function MachineAppPanel({
   machineId: string;
   canManage: boolean;
 }) {
-  const focused = useIsFocused();
-  const [code, setCode] = useState<Code>();
-  const now = useNow(!!code);
-  const live = !!code && code.expiresAt > now;
-  // Poll only while a live code is on screen and this screen is in front.
-  const connection = useAppConnection(machineId, live && focused);
+  const connection = useAppConnection(machineId);
   const disconnect = useDisconnectApp(machineId);
   const connected = connection.data?.connected;
-  // A code was showing and the tablet used it.
-  useEffect(() => {
-    if (connected && code) toast.show('Tablet connected.');
-  }, [connected, code]);
 
   const confirmDisconnect = () =>
     Alert.alert(
       'Disconnect the tablet?',
-      'It stops syncing with this machine until paired again.',
+      'It stops syncing with this machine until it is added again.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -66,10 +45,7 @@ export function MachineAppPanel({
           style: 'destructive',
           onPress: () =>
             disconnect.mutate(undefined, {
-              onSuccess: () => {
-                setCode(undefined);
-                toast.show('Tablet disconnected.');
-              },
+              onSuccess: () => toast.show('Tablet disconnected.'),
               onError: (e) => toast.show(errorMessage(e)),
             }),
         },
@@ -95,73 +71,100 @@ export function MachineAppPanel({
       />
     );
   }
-  return (
-    <PairingCard
-      machineId={machineId}
-      canManage={canManage}
-      code={code}
-      onCode={setCode}
-      now={now}
-    />
-  );
+  return <AddTabletCard machineId={machineId} canManage={canManage} />;
 }
 
-function PairingCard(props: {
-  machineId: string;
-  canManage: boolean;
-  code?: Code;
-  onCode: (code?: Code) => void;
-  now: number;
-}) {
-  const { code, now } = props;
-  const generate = useGeneratePairingCode(props.machineId);
-  const live = !!code && code.expiresAt > now;
-  const newCode = () =>
-    generate.mutate(undefined, {
-      onSuccess: (res) => {
-        // connected: a tablet is already paired; the connection reloads.
-        if (res.connected || !res.code || !res.expiresAt) return props.onCode(undefined);
-        props.onCode({ code: res.code, expiresAt: Date.parse(res.expiresAt) });
-      },
-      onError: (e) => toast.show(errorMessage(e)),
-    });
+function addTabletError(e: unknown) {
+  if (e instanceof ApiError) {
+    if (e.status === 403) return "You don't have permission to add a tablet.";
+    if (e.status === 429) return 'Too many tries. Wait a moment and try again.';
+    // The backend's own wording (wrong FIELD ID or password, already added) is the accurate one.
+    if (e.status >= 400 && e.status < 500) return e.message;
+  }
+  return errorMessage(e);
+}
+
+function AddTabletCard(props: { machineId: string; canManage: boolean }) {
+  const [open, setOpen] = useState(false);
   return (
     <Card style={{ gap: 12, alignItems: 'center' }}>
       <Tablet size={28} color={colors.brand} strokeWidth={1.8} />
-      <Text style={{ fontFamily: fontFamily.medium }}>No tablet connected</Text>
+      <Text style={{ fontFamily: fontFamily.medium }}>No tablet on this machine</Text>
       <Text variant="caption" color="muted" style={{ textAlign: 'center' }}>
-        Open the FIELD machine app on the tablet and enter the pairing code.
+        {props.canManage
+          ? "Add this machine's tablet with the FIELD ID and password the FIELD machine app shows."
+          : "Ask an admin to add this machine's tablet."}
       </Text>
-      {code && (
-        <>
-          <Text
-            style={{ fontFamily: fontFamily.semibold, fontSize: 40, letterSpacing: 4 }}
-            accessibilityLabel={`Pairing code ${code.code.split('').join(' ')}`}
-            selectable
-          >
-            {formatPairingCode(code.code)}
-          </Text>
-          <Text variant="caption" color={live ? 'muted' : 'danger'}>
-            {live
-              ? `Expires in ${formatCountdown(code.expiresAt - now)}`
-              : 'This code has expired.'}
-          </Text>
-        </>
-      )}
-      {props.canManage && !live && (
-        <Button
-          label={code ? 'New code' : 'Generate pairing code'}
-          onPress={newCode}
-          loading={generate.isPending}
-        />
-      )}
+      {props.canManage && <Button label="Add tablet" onPress={() => setOpen(true)} />}
+      {open && <AddTabletSheet machineId={props.machineId} onClose={() => setOpen(false)} />}
     </Card>
+  );
+}
+
+/** Takes the tablet's FIELD ID and password. Mounted only while open. */
+function AddTabletSheet(props: { machineId: string; onClose: () => void }) {
+  const add = useAddTablet(props.machineId);
+  const [fieldId, setFieldId] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string>();
+  const valid = isFieldId(fieldId) && password.length > 0;
+  const submit = () => {
+    if (!valid || add.isPending) return;
+    setError(undefined);
+    add.mutate(
+      { fieldId: normaliseFieldId(fieldId), password },
+      {
+        onSuccess: () => {
+          toast.show('Tablet added.');
+          props.onClose();
+        },
+        onError: (e) => setError(addTabletError(e)),
+      },
+    );
+  };
+  return (
+    <ModalSheet
+      visible
+      title="Add tablet"
+      onClose={props.onClose}
+      busy={add.isPending}
+      footer={
+        <Button
+          label={add.isPending ? 'Adding…' : 'Add tablet'}
+          onPress={submit}
+          disabled={!valid}
+          loading={add.isPending}
+        />
+      }
+    >
+      <Input
+        label="FIELD ID"
+        placeholder="482 915 307"
+        value={fieldId}
+        onChangeText={(v) => setFieldId(formatFieldId(v))}
+        keyboardType="number-pad"
+        autoComplete="off"
+        editable={!add.isPending}
+        autoFocus
+      />
+      <PasswordInput
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        onSubmitEditing={submit}
+        editable={!add.isPending}
+      />
+      {!!error && <Text color="danger">{error}</Text>}
+    </ModalSheet>
   );
 }
 
 function Connected(props: { info: AppConnection; onDisconnect?: () => void; busy: boolean }) {
   const d = props.info.device;
+  const online = props.info.session?.tabletOnline;
   const rows = [
+    ['FIELD ID', d?.fieldId?.replace(/(\d{3})(?=\d)/g, '$1 ')],
+    ['Status', online === undefined ? 'Unavailable' : online ? 'Online' : 'Offline'],
     ['Serial', d?.serialNumber],
     ['Platform', d?.platform],
     ['App version', d?.appVersion],
