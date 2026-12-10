@@ -6,6 +6,7 @@ import { DetailScreen } from '@/components/DetailScreen/DetailScreen';
 import { EmptyPanel } from '@/components/EmptyPanel/EmptyPanel';
 import type { FilterOption } from '@/components/FilterChip/FilterChip';
 import { TimelineRow } from '@/components/TimelineRow/TimelineRow';
+import { RemoteSessionActions } from '@/features/remote/history/RemoteSessionActions';
 import { formatShortDate } from '@/lib/date';
 import { colors } from '@/theme';
 import {
@@ -50,8 +51,12 @@ export function HistoryRows({
           photoUris={e.photoUris}
           divider={i > 0}
           onOpenPhoto={onOpenPhoto && ((index) => onOpenPhoto(e, index))}
-          onAddPhotos={onAddPhotos && !e.pending ? () => onAddPhotos(e) : undefined}
-        />
+          onAddPhotos={onAddPhotos && !e.pending && !e.remote ? () => onAddPhotos(e) : undefined}
+        >
+          {e.remote && e.machineId ? (
+            <RemoteSessionActions machineId={e.machineId} session={e.remote} />
+          ) : null}
+        </TimelineRow>
       ))}
     </View>
   );

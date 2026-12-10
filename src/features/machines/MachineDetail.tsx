@@ -17,7 +17,6 @@ import {
   type PanelProps,
 } from './DetailPanels';
 import { DocumentsPanel } from './DocumentsPanel';
-import { RemoteSessionsPanel } from '@/features/remote/history/RemoteSessionsPanel';
 import { MachineAppPanel } from './MachineAppPanel';
 import { MachineFacts } from './MachineFacts';
 import { MachineHero } from './MachineHero';
@@ -117,7 +116,6 @@ export function MachineDetail({
         <>
           <MachineAppPanel machineId={machine.id} canManage={canManage} />
           {tabletTools}
-          <RemoteSessionsPanel machineId={machine.id} />
         </>
       )}
       {tab === 'configuration' && <ConfigurationPanel {...panel} />}

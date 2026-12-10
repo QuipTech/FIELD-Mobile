@@ -11,7 +11,6 @@ import { HT_2201_RECORDS } from '@/test/fixtures/machines/records';
 import * as Clipboard from 'expo-clipboard';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
-jest.mock('@/features/remote/history/RemoteSessionsPanel', () => ({ RemoteSessionsPanel: () => null }));
 
 const metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },

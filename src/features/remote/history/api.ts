@@ -7,7 +7,7 @@ import { http } from '@/lib/http';
 
 const status = z.enum(['pending', 'recording', 'completed', 'failed', 'none']).catch('none');
 
-const remoteSession = z.object({
+export const remoteSession = z.object({
   id: z.string(),
   requesterName: z.string().nullish(),
   startedAt: z.string().nullish(),
@@ -19,30 +19,13 @@ const remoteSession = z.object({
 });
 export type RemoteHistoryItem = z.infer<typeof remoteSession>;
 
-const entry = z.object({ id: z.string(), remoteSession: remoteSession.nullish() });
-const PAGE = 20;
-
 const enc = encodeURIComponent;
 const base = (machineId: string, sessionId: string) =>
   `/machines/${enc(machineId)}/remote-sessions/${enc(sessionId)}`;
 
 export const remoteHistoryKeys = {
-  list: (machineId: string) => ['machines', machineId, 'remote-sessions'] as const,
   transcript: (sessionId: string) => ['remote-transcript', sessionId] as const,
 };
-
-export function useRemoteHistory(machineId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: remoteHistoryKeys.list(machineId),
-    enabled,
-    staleTime: 0,
-    queryFn: async () => {
-      const path = `/machines/${enc(machineId)}/history?type=remote_session&limit=${PAGE}&offset=0`;
-      const entries = z.array(entry).parse(await http.get(path));
-      return entries.flatMap((e) => (e.remoteSession ? [e.remoteSession] : []));
-    },
-  });
-}
 
 const recording = z.object({ url: z.string(), expiresAt: z.string().nullish() });
 

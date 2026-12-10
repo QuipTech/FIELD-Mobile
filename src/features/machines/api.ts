@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
+import { remoteSession } from '@/features/remote/history/api';
 import { http } from '@/lib/http';
 import type { Machine, MachineLifecycle, MachineStatus } from './data';
 import type { EntryType, TimelineEntry } from './records';
@@ -115,6 +116,7 @@ const apiHistoryEntry = z.object({
   operatingHours: z.number().nullish(),
   downtimeHours: z.number().nullish(),
   photos: z.array(z.unknown()).default([]),
+  remoteSession: remoteSession.nullish().catch(null),
   /** The component the entry is about; only its names are shown. */
   component: z
     .object({ name: z.string().nullish(), systemName: z.string().nullish() })
@@ -146,7 +148,12 @@ export function toTimelineEntry(e: z.infer<typeof apiHistoryEntry>): TimelineEnt
   const urls = e.photos.map(photoUrlOf).filter(Boolean);
   return {
     id: e.id,
-    type: ENTRY_TYPES.includes(e.entryType as EntryType) ? (e.entryType as EntryType) : 'note',
+    remote: e.remoteSession ?? undefined,
+    type: e.remoteSession
+      ? 'remote_session'
+      : ENTRY_TYPES.includes(e.entryType as EntryType)
+        ? (e.entryType as EntryType)
+        : 'note',
     title: e.description,
     detail: facts.length ? facts.join(' · ') : undefined,
     at: e.createdAt,
@@ -164,6 +171,6 @@ export function useMachineHistory(id: string | undefined) {
       z
         .array(apiHistoryEntry)
         .parse(await http.get(`/machines/${encodeURIComponent(id!)}/history`))
-        .map(toTimelineEntry),
+        .map((e) => ({ ...toTimelineEntry(e), machineId: id! })),
   });
 }

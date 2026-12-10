@@ -1,4 +1,5 @@
 import { Camera, Image as ImageIcon } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { brandControl, colors, fontFamily, spacing } from '@/theme';
@@ -21,7 +22,33 @@ export type TimelineRowProps = {
   onOpenPhoto?: (index: number) => void;
   /** Shows an "Add photos" action under the row (M7 Capture photo). */
   onAddPhotos?: () => void;
+  /** Extra content under the row, e.g. recording actions. */
+  children?: ReactNode;
 };
+
+function RowHead({
+  pill,
+  meta,
+  title,
+  detail,
+}: Pick<TimelineRowProps, 'pill' | 'meta' | 'title' | 'detail'>) {
+  return (
+    <>
+      <View style={styles.head}>
+        <Pill {...pill} />
+        <Text variant="caption" color="inkSubtle" numberOfLines={1} style={styles.meta}>
+          {meta}
+        </Text>
+      </View>
+      <Text style={styles.title}>{title}</Text>
+      {detail && (
+        <Text variant="caption" color="inkMuted">
+          {detail}
+        </Text>
+      )}
+    </>
+  );
+}
 
 /** One dated entry in a history / configuration timeline (M5, M5.5, M16). */
 export function TimelineRow({
@@ -37,18 +64,8 @@ export function TimelineRow({
   const label = `${pill.label}, ${meta}: ${title}${detail ? `. ${detail}` : ''}`;
   const body = (
     <>
-      <View style={styles.head}>
-        <Pill {...pill} />
-        <Text variant="caption" color="inkSubtle" numberOfLines={1} style={styles.meta}>
-          {meta}
-        </Text>
-      </View>
-      <Text style={styles.title}>{title}</Text>
-      {detail && (
-        <Text variant="caption" color="inkMuted">
-          {detail}
-        </Text>
-      )}
+      <RowHead pill={pill} meta={meta} title={title} detail={detail} />
+      {props.children}
     </>
   );
 

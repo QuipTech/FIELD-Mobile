@@ -4,6 +4,7 @@ import {
   Eye,
   FileText,
   Layers,
+  MonitorSmartphone,
   ListChecks,
   SlidersHorizontal,
   TriangleAlert,
@@ -13,6 +14,7 @@ import {
 
 import { useMemo } from 'react';
 
+import type { RemoteHistoryItem } from '@/features/remote/history/api';
 import type { PillTone } from '@/components/Pill/Pill';
 import { pendingEntries, useOutbox } from '@/offline/outbox';
 import { useMachineHistory } from './api';
@@ -22,13 +24,19 @@ import { toConfigChange, useSnapshots } from './snapshots';
 
 type Kind = { label: string; icon: LucideIcon; tone: PillTone };
 
-export type EntryType = 'repair' | 'inspection' | 'fault' | 'service' | 'note';
+export type EntryType = 'repair' | 'inspection' | 'fault' | 'service' | 'note' | 'remote_session';
 export const ENTRY_TYPE: Record<EntryType, Kind & { plural: string }> = {
   repair: { label: 'Repair', plural: 'Repairs', icon: Wrench, tone: 'brand' },
   inspection: { label: 'Inspection', plural: 'Inspections', icon: Eye, tone: 'neutral' },
   fault: { label: 'Fault', plural: 'Faults', icon: TriangleAlert, tone: 'amber' },
   service: { label: 'Service', plural: 'Services', icon: ClipboardList, tone: 'neutral' },
   note: { label: 'Note', plural: 'Notes', icon: FileText, tone: 'muted' },
+  remote_session: {
+    label: 'Remote session',
+    plural: 'Remote sessions',
+    icon: MonitorSmartphone,
+    tone: 'brand',
+  },
 };
 
 export type ConfigKind = 'partSwap' | 'firmware' | 'bulletin';
@@ -86,6 +94,9 @@ export type TimelineEntry = {
   photos?: number;
   /** Local photo files for entries captured on this device. */
   photoUris?: string[];
+  /** Set for remote-session entries: their recording and transcript. */
+  remote?: RemoteHistoryItem;
+  machineId?: string;
   /** Logged on this device and still waiting to upload. */
   pending?: boolean;
   /** The API refused it; see Offline & sync. */
