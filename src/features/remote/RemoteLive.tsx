@@ -6,6 +6,7 @@ import { FilesPanel } from './FilesPanel';
 import { NO_ZOOM } from './geometry';
 import { reconnectRemote, stopRemote } from './lifecycle';
 import { toggleMic } from './media';
+import { toggleRecording } from './recording/controller';
 import { RemoteHeader } from './RemoteHeader';
 import { RemoteKeyboard } from './RemoteKeyboard';
 import { RemoteSurface } from './RemoteSurface';
@@ -30,6 +31,14 @@ export function RemoteLive(props: { state: RemoteState; machineId: string; label
           title={`Remote session · ${props.label}`}
           status={control ? 'Live · you can tap, type and scroll' : 'Live · view only'}
           startedAt={state.startedAt}
+          recording={state.recording}
+          onRecord={
+            state.session?.scope?.record &&
+            state.session.access === 'prompt' &&
+            state.recording !== 'unavailable'
+              ? toggleRecording
+              : undefined
+          }
           micOn={state.micOn}
           onMic={() => void toggleMic()}
           onKeyboard={control ? () => setKeyboard(true) : undefined}

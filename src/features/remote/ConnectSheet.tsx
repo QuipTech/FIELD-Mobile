@@ -17,8 +17,7 @@ type Props = {
   onConnected: (machineId: string) => void;
 };
 
-export const START_NOTE =
-  "The session starts at once, without the operator accepting. Sessions started from the app aren't recorded.";
+export const START_NOTE = 'The session starts at once, without the operator accepting.';
 
 /** The small window that takes the password (and FIELD ID). Mounted only while open. */
 export function ConnectSheet({ machine, onClose, onConnected }: Props) {

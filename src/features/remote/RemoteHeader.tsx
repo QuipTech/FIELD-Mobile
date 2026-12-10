@@ -1,7 +1,9 @@
 import {
+  Circle,
   Keyboard as KeyboardIcon,
   Mic,
   MicOff,
+  Square,
   RotateCw,
   Send,
   ZoomOut,
@@ -12,6 +14,7 @@ import { Pressable, View } from 'react-native';
 
 import { Text } from '@/components/Text/Text';
 import { formatClock } from './messages';
+import type { RemoteState } from './store';
 import { styles } from './styles';
 
 function Tool(props: { icon: LucideIcon; label: string; onPress: () => void; active?: boolean }) {
@@ -38,10 +41,29 @@ function Timer({ startedAt }: { startedAt: number }) {
   return <Text style={styles.timer}>{formatClock((now - startedAt) / 1000)}</Text>;
 }
 
+/** Red while recording. */
+function RecIndicator({ recording }: { recording: RemoteState['recording'] }) {
+  if (recording !== 'on' && recording !== 'paused') return null;
+  return (
+    <View
+      style={styles.rec}
+      accessibilityLabel={recording === 'on' ? 'Recording' : 'Recording paused'}
+    >
+      <View style={[styles.recDot, recording === 'paused' && { opacity: 0.4 }]} />
+      <Text variant="caption" style={styles.recText}>
+        {recording === 'on' ? 'REC' : 'PAUSED'}
+      </Text>
+    </View>
+  );
+}
+
 export type RemoteHeaderProps = {
   title: string;
   status: string;
   startedAt: number | null;
+  recording: RemoteState['recording'];
+  /** Absent unless the user decides when recording starts (prompt sessions). */
+  onRecord?: () => void;
   micOn: boolean;
   onMic: () => void;
   /** Absent when view only. */
@@ -64,7 +86,22 @@ export function RemoteHeader(props: RemoteHeaderProps) {
           {props.status}
         </Text>
       </View>
+      <RecIndicator recording={props.recording} />
       {props.startedAt !== null && <Timer startedAt={props.startedAt} />}
+      {props.onRecord && (
+        <Tool
+          icon={props.recording === 'on' ? Square : Circle}
+          label={
+            props.recording === 'on'
+              ? 'Stop recording'
+              : props.recording === 'paused'
+                ? 'Resume recording'
+                : 'Start recording'
+          }
+          onPress={props.onRecord}
+          active={props.recording === 'on'}
+        />
+      )}
       <Tool
         icon={props.micOn ? Mic : MicOff}
         label={props.micOn ? 'Turn microphone off' : 'Turn microphone on'}

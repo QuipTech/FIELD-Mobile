@@ -1,6 +1,7 @@
 import { onBeforeSignOut } from '@/auth/signOutTasks';
-import { endSession, skipRecording, startByFieldId, startSession, type RemoteSession } from './api';
+import { endSession, startByFieldId, startSession, type RemoteSession } from './api';
 import { closeMedia, connectMedia, currentLink } from './media';
+import { finishRecording } from './recording/controller';
 import { endedMessage, formatClock, needsPassword, remoteErrorMessage } from './messages';
 import { IDLE, useRemote } from './store';
 import { watchSession } from './watcher';
@@ -17,7 +18,7 @@ async function release(session: RemoteSession) {
   if (session.status === 'requested' || session.status === 'active') {
     await endSession(session).catch(() => undefined);
   }
-  await skipRecording(session).catch(() => undefined);
+  await finishRecording(session);
 }
 
 function teardown() {

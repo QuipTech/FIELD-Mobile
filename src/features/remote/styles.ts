@@ -37,6 +37,9 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.14)',
   },
+  rec: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#ff3b30' },
+  recText: { color: '#ff3b30', fontWeight: '600' },
   toolActive: { backgroundColor: 'rgba(255,255,255,0.4)' },
   keys: { flexGrow: 0 },
   key: {

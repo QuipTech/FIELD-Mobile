@@ -63,7 +63,21 @@ export async function endSession(s: SessionRef) {
   await http.post(`${one(s)}/end`, undefined, { timeoutMs: 8_000 });
 }
 
-/** Recording isn't supported here; tell the server so it doesn't wait for one. */
-export async function skipRecording(s: SessionRef) {
-  await http.post(`${one(s)}/recording/complete`, { failed: true }, { timeoutMs: 8_000 });
+/** One piece of the recording; parts are joined in order into a single WebM file. */
+export async function uploadRecordingPart(s: SessionRef, partNumber: number, uri: string) {
+  const form = new FormData();
+  form.append('part', {
+    uri,
+    name: `part-${partNumber}.webm`,
+    type: 'video/webm',
+  } as unknown as Blob);
+  await http.put(`${one(s)}/recording/parts/${partNumber}`, form, {
+    retry: false,
+    timeoutMs: 2 * 60_000,
+  });
+}
+
+/** `failed`: nothing was recorded or an upload failed for good, so the server doesn't wait. */
+export async function completeRecording(s: SessionRef, failed: boolean) {
+  await http.post(`${one(s)}/recording/complete`, { failed }, { timeoutMs: 8_000 });
 }

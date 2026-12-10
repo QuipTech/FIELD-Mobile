@@ -19,6 +19,8 @@ export type RemoteState = {
   streamUrl: string | null;
   controlAllowed: boolean;
   micOn: boolean;
+  /** The viewer's recording of this session: unavailable until the tablet's screen shows. */
+  recording: 'unavailable' | 'off' | 'on' | 'paused' | 'failed';
   message: string | null;
   /** When the session became active (ms), for the timer. */
   startedAt: number | null;
@@ -31,6 +33,7 @@ export const IDLE: RemoteState = {
   streamUrl: null,
   controlAllowed: false,
   micOn: false,
+  recording: 'unavailable',
   message: null,
   startedAt: null,
 };

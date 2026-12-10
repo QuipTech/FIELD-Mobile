@@ -3,6 +3,7 @@ import type { MediaStream } from 'react-native-webrtc';
 import { getSignalingAccess, type RemoteSession } from './api';
 import { setMic, stopMic } from './mic';
 import { openPeerLink, type PeerLink } from './peerLink';
+import { onVideoTrack } from './recording/controller';
 import { remoteErrorMessage } from './messages';
 import { useRemote } from './store';
 
@@ -42,6 +43,7 @@ async function open(session: RemoteSession, mine: number, onGiveUp: (message: st
     useRemote.setState({ controlAllowed: access.controlAllowed });
     link = openPeerLink(access, {
       onStream: (stream: MediaStream) => useRemote.setState({ streamUrl: stream.toURL() }),
+      onVideoTrack: (t) => onVideoTrack(session, t),
       onConnected: () => {
         attempts = 0;
         useRemote.setState({ phase: 'live' });

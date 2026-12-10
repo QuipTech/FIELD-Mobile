@@ -14,6 +14,8 @@ const DISCONNECTED_GRACE_MS = 8_000;
 
 export type PeerEvents = {
   onStream: (stream: MediaStream) => void;
+  /** The tablet's video track, for the recorder. */
+  onVideoTrack?: (track: { pcId: number; trackId: string }) => void;
   onConnected: () => void;
   /** This link is finished; the caller closes it and may open a new one. */
   onLost: () => void;
@@ -44,6 +46,10 @@ export function openPeerLink(access: SignalingAccess, events: PeerEvents): PeerL
 
   pc.addEventListener('track', (event) => {
     if (event.track?.kind !== 'video') return;
+    events.onVideoTrack?.({
+      pcId: (pc as unknown as { _pcId: number })._pcId,
+      trackId: event.track.id,
+    });
     // The tablet may send the track without a stream id: wrap it so the viewer still gets one.
     events.onStream(event.streams[0] ?? new MediaStream([event.track]));
   });

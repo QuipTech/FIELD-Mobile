@@ -1,0 +1,16 @@
+{
+  "platforms": [
+    "apple",
+    "android"
+  ],
+  "apple": {
+    "modules": [
+      "FieldRecorderModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.fieldrecorder.FieldRecorderModule"
+    ]
+  }
+}

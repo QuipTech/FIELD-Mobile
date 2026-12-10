@@ -80,3 +80,6 @@ jest.mock('react-native-webrtc', () => ({
   RTCSessionDescription: jest.fn(),
   RTCView: () => null,
 }));
+
+// expo-video ships ESM that Jest does not transform; the player is not exercised in tests.
+jest.mock('expo-video', () => ({ useVideoPlayer: jest.fn(), VideoView: 'VideoView' }));
