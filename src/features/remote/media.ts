@@ -55,6 +55,22 @@ async function open(session: RemoteSession, mine: number, onGiveUp: (message: st
   }
 }
 
+/**
+ * Redraws the video of a connection that still works. The tablet answers only one offer per
+ * session, so replacing a healthy link would leave the phone waiting for an answer that never
+ * comes. False when there is no healthy link to keep.
+ */
+export function refreshMedia() {
+  const { streamUrl } = useRemote.getState();
+  if (!link?.isHealthy() || !streamUrl) return false;
+  const mine = generation;
+  useRemote.setState({ streamUrl: null });
+  setTimeout(() => {
+    if (mine === generation) useRemote.setState({ streamUrl });
+  }, 100);
+  return true;
+}
+
 export const toggleMic = () => setMic(link, !useRemote.getState().micOn);
 
 export function closeMedia() {

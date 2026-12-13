@@ -1,4 +1,5 @@
 import { toast } from '@/components/Toast/store';
+import { log } from '@/lib/log';
 import { completeRecording, uploadRecordingPart, type RemoteSession } from '../api';
 import { useRemote } from '../store';
 import { nativeRecorder } from './native';
@@ -6,7 +7,7 @@ import { MAX_PARTS, nextPartLength } from './parts';
 
 /**
  * The viewer records what it receives and uploads it while the session runs (Portal rules):
- * unattended sessions record by themselves, prompt sessions when the user taps Start recording.
+ * recording starts when the user presses Play, and can be paused and resumed.
  * Nothing is recorded unless the session's scope allows it.
  */
 
@@ -64,7 +65,8 @@ async function pump(a: Active, finalSize?: number) {
       a.sent += length;
       a.part += 1;
     }
-  } catch {
+  } catch (error) {
+    log('rec', `upload failed at part ${a.part}, sent ${a.sent}`, String(error));
     a.failed = true;
     void abandon(a);
   }
@@ -105,13 +107,19 @@ async function begin(session: RemoteSession) {
       failed: false,
       pumping: null,
       timer: setInterval(() => {
-        if (native.failure()) return void abandon(a);
+        const failure = native.failure();
+        if (failure) {
+          log('rec', 'encoder failure', failure);
+          return void abandon(a);
+        }
         void schedulePump(a);
       }, PUMP_MS),
     };
     active = a;
+    log('rec', `started ${path}`);
     useRemote.setState({ recording: 'on' });
-  } catch {
+  } catch (error) {
+    log('rec', 'start failed', String(error));
     useRemote.setState({ recording: 'failed' });
   } finally {
     starting = false;
@@ -121,14 +129,17 @@ async function begin(session: RemoteSession) {
 /** The tablet's video arrived (again, after a reconnect). */
 export function onVideoTrack(session: RemoteSession, next: VideoTrackRef) {
   track = next;
+  log(
+    'rec',
+    `video track: record=${session.scope?.record} access=${session.access} native=${!!nativeRecorder()}`,
+  );
   if (!session.scope?.record || !nativeRecorder()) return;
   if (active) return nativeRecorder()?.attach(next.pcId, next.trackId);
-  if (session.access === 'unattended') void begin(session);
-  else if (useRemote.getState().recording === 'unavailable')
-    useRemote.setState({ recording: 'off' });
+  // Nothing records until the user presses Play.
+  if (useRemote.getState().recording === 'unavailable') useRemote.setState({ recording: 'off' });
 }
 
-/** Start recording, or pause / resume it (prompt sessions). */
+/** Start recording, or pause / resume it. */
 export function toggleRecording() {
   const { session, recording } = useRemote.getState();
   const native = nativeRecorder();
@@ -153,6 +164,7 @@ export async function finishRecording(session: RemoteSession) {
   active = null;
   track = null;
   const native = nativeRecorder();
+  log('rec', `finish: active=${!!a} native=${!!native} failed=${a?.failed} sent=${a?.sent}`);
   if (!a || !native) {
     await completeRecording(session, true).catch(() => undefined);
     return;
@@ -160,6 +172,7 @@ export async function finishRecording(session: RemoteSession) {
   clearInterval(a.timer);
   const size = await native.stop().catch(() => 0);
   await a.pumping;
+  log('rec', `stopped: size=${size} sent=${a.sent} failed=${a.failed}`);
   if (size > 0 && !a.failed) await schedulePump(a, size);
   native.deleteFile(a.path);
   await completeRecording(session, a.failed || size === 0 || a.sent < size).catch(() => undefined);

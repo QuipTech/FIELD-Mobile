@@ -5,6 +5,7 @@ import { colors, radii, spacing } from '@/theme';
 /** The remote screen is dark in every theme: it frames someone else's screen. */
 export const styles = StyleSheet.create({
   fill: { flex: 1 },
+  recordingBorder: { borderWidth: 3, borderColor: '#E5322D' },
   screen: { flex: 1, backgroundColor: '#000' },
   row: { flex: 1, flexDirection: 'row' },
   surface: { flex: 1, overflow: 'hidden' },

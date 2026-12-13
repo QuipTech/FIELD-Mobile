@@ -24,6 +24,8 @@ export type PeerEvents = {
 export type PeerLink = {
   send: (message: string) => void;
   setMicTrack: (track: MediaStreamTrack | null) => Promise<void>;
+  /** Video and the control channel are both still up. */
+  isHealthy: () => boolean;
   close: () => void;
 };
 
@@ -80,6 +82,7 @@ export function openPeerLink(access: SignalingAccess, events: PeerEvents): PeerL
       if (!closed && channel.readyState === 'open') channel.send(message);
     },
     setMicTrack: (track) => audio.sender.replaceTrack(track),
+    isHealthy: () => !closed && pc.connectionState === 'connected' && channel.readyState === 'open',
     close,
   };
 }

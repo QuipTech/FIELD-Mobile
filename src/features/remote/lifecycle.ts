@@ -1,6 +1,6 @@
 import { onBeforeSignOut } from '@/auth/signOutTasks';
 import { endSession, startByFieldId, startSession, type RemoteSession } from './api';
-import { closeMedia, connectMedia, currentLink } from './media';
+import { closeMedia, connectMedia, currentLink, refreshMedia } from './media';
 import { finishRecording } from './recording/controller';
 import { endedMessage, formatClock, needsPassword, remoteErrorMessage } from './messages';
 import { IDLE, useRemote } from './store';
@@ -121,10 +121,13 @@ export async function stopRemote(message?: string) {
   if (session && phase !== 'ended' && phase !== 'error') await release(session);
 }
 
-/** A fresh video connection, e.g. when the tablet shares its screen again. */
+/**
+ * Redraws a working connection; a lost one gets a fresh connection, e.g. when the tablet shares
+ * its screen again.
+ */
 export function reconnectRemote() {
   const { session } = useRemote.getState();
-  if (session?.status !== 'active') return;
+  if (session?.status !== 'active' || refreshMedia()) return;
   useRemote.setState({ phase: 'connecting', streamUrl: null });
   connectMedia(session, giveUp);
 }

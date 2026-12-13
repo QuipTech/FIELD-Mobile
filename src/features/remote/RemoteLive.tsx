@@ -24,7 +24,10 @@ export function RemoteLive(props: { state: RemoteState; machineId: string; label
   const typing = keyboard && control;
 
   return (
-    <KeyboardAvoidingView style={styles.fill} behavior="padding">
+    <KeyboardAvoidingView
+      style={[styles.fill, state.recording === 'on' && styles.recordingBorder]}
+      behavior="padding"
+    >
       {/* Hidden while typing: a landscape keyboard leaves little room. */}
       {!typing && (
         <RemoteHeader
@@ -33,9 +36,7 @@ export function RemoteLive(props: { state: RemoteState; machineId: string; label
           startedAt={state.startedAt}
           recording={state.recording}
           onRecord={
-            state.session?.scope?.record &&
-            state.session.access === 'prompt' &&
-            state.recording !== 'unavailable'
+            state.session?.scope?.record && state.recording !== 'unavailable'
               ? toggleRecording
               : undefined
           }

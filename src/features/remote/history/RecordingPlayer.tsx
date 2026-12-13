@@ -1,20 +1,45 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, View } from 'react-native';
+import { X } from 'lucide-react-native';
+import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/Button/Button';
 import { Text } from '@/components/Text/Text';
 import { errorMessage } from '@/lib/http';
 import { getRecordingUrl } from './api';
+
+/** Red cross in the top corner, over the video. */
+function CloseCross({ onClose }: { onClose: () => void }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Pressable
+      onPress={onClose}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+      style={{
+        position: 'absolute',
+        top: Math.max(insets.top, 12),
+        right: Math.max(insets.right, 12),
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        backgroundColor: '#E5322D',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <X size={24} color="#fff" strokeWidth={2.5} />
+    </Pressable>
+  );
+}
 
 function Player({ url, onClose }: { url: string; onClose: () => void }) {
   const player = useVideoPlayer(url, (p) => p.play());
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
       <VideoView player={player} style={{ flex: 1 }} nativeControls contentFit="contain" />
-      <View style={{ padding: 12 }}>
-        <Button label="Close" variant="secondary" onPress={onClose} />
-      </View>
+      <CloseCross onClose={onClose} />
     </View>
   );
 }
@@ -62,7 +87,7 @@ export function RecordingPlayer(props: {
           ) : (
             <ActivityIndicator color="#fff" />
           )}
-          <Button label="Close" variant="secondary" onPress={props.onClose} />
+          <CloseCross onClose={props.onClose} />
         </View>
       )}
     </Modal>

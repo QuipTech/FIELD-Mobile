@@ -3,7 +3,8 @@ import {
   Keyboard as KeyboardIcon,
   Mic,
   MicOff,
-  Square,
+  Pause,
+  Play,
   RotateCw,
   Send,
   ZoomOut,
@@ -62,7 +63,7 @@ export type RemoteHeaderProps = {
   status: string;
   startedAt: number | null;
   recording: RemoteState['recording'];
-  /** Absent unless the user decides when recording starts (prompt sessions). */
+  /** Start, pause and resume. Absent when the session doesn't allow recording. */
   onRecord?: () => void;
   micOn: boolean;
   onMic: () => void;
@@ -90,10 +91,10 @@ export function RemoteHeader(props: RemoteHeaderProps) {
       {props.startedAt !== null && <Timer startedAt={props.startedAt} />}
       {props.onRecord && (
         <Tool
-          icon={props.recording === 'on' ? Square : Circle}
+          icon={props.recording === 'on' ? Pause : props.recording === 'paused' ? Play : Circle}
           label={
             props.recording === 'on'
-              ? 'Stop recording'
+              ? 'Pause recording'
               : props.recording === 'paused'
                 ? 'Resume recording'
                 : 'Start recording'

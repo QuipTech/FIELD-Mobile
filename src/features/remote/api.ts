@@ -67,7 +67,8 @@ export async function endSession(s: SessionRef) {
 export async function uploadRecordingPart(s: SessionRef, partNumber: number, uri: string) {
   const form = new FormData();
   form.append('part', {
-    uri,
+    // The native recorder returns a plain path; React Native's uploader needs a file:// URI.
+    uri: uri.includes('://') ? uri : `file://${uri}`,
     name: `part-${partNumber}.webm`,
     type: 'video/webm',
   } as unknown as Blob);
